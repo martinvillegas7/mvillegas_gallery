@@ -8,7 +8,8 @@ export function revalidateGalleryCache() {
   revalidatePath("/");
   revalidatePath("/naturaleza");
   revalidatePath("/retratos");
-  revalidatePath("/deporte");
+  revalidatePath("/eventos");
+  revalidatePath("/viajes");
 }
 
 export function revalidateSiteContentCache() {

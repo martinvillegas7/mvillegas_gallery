@@ -51,7 +51,8 @@ export function emptyGalleryLayout(): GalleryLayout {
   return {
     naturaleza: emptyCategoryLayout(),
     retratos: emptyCategoryLayout(),
-    deporte: emptyCategoryLayout(),
+    eventos: emptyCategoryLayout(),
+    viajes: emptyCategoryLayout(),
   };
 }
 

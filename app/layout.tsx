@@ -12,7 +12,7 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title: "Martín Villegas - Fotógrafo Profesional",
-  description: "Portafolio de fotografía de naturaleza, retratos y deporte de Martín Villegas",
+  description: "Portafolio de fotografía de naturaleza, retratos, eventos y viajes de Martín Villegas",
   viewport: {
     width: "device-width",
     initialScale: 1,

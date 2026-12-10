@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Instagram } from "lucide-react";
+import { GALLERY_CATEGORIES, GALLERY_CATEGORY_LABELS } from "@/lib/categories";
 
 const Footer = () => {
   return (
@@ -15,24 +16,15 @@ const Footer = () => {
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-6 md:gap-8">
-          <Link
-            href="/naturaleza"
-            className="text-muted-foreground text-sm hover:text-foreground transition-colors duration-300"
-          >
-            Naturaleza
-          </Link>
-          <Link
-            href="/retratos"
-            className="text-muted-foreground text-sm hover:text-foreground transition-colors duration-300"
-          >
-            Retratos
-          </Link>
-          <Link
-            href="/deporte"
-            className="text-muted-foreground text-sm hover:text-foreground transition-colors duration-300"
-          >
-            Deporte
-          </Link>
+          {GALLERY_CATEGORIES.map((category) => (
+            <Link
+              key={category}
+              href={`/${category}`}
+              className="text-muted-foreground text-sm hover:text-foreground transition-colors duration-300"
+            >
+              {category === "viajes" ? "Viajes" : GALLERY_CATEGORY_LABELS[category]}
+            </Link>
+          ))}
           <Link
             href="/contacto"
             className="text-muted-foreground text-sm hover:text-foreground transition-colors duration-300"
@@ -51,7 +43,7 @@ const Footer = () => {
         </div>
 
         <p className="text-muted-foreground text-xs">
-          © 2025 Martín Villegas
+          © {new Date().getFullYear()} Martín Villegas
         </p>
       </div>
     </footer>

@@ -15,7 +15,8 @@ import {
 const CATEGORY_SUBTITLES: Record<GalleryCategory, string> = {
   naturaleza: "Vida silvestre y paisajes naturales.",
   retratos: "Personas y momentos especiales.",
-  deporte: "Acción, movimiento y emoción.",
+  eventos: "Eventos y celebraciones, contados en fotos.",
+  viajes: "Ciudades, castillos y lugares que me han marcado.",
 };
 
 type SelectionProps = {

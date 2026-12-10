@@ -2,13 +2,16 @@
 
 import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Instagram, Menu, X } from "lucide-react";
+
+const INSTAGRAM_URL = "https://instagram.com/martinvillegas_ph";
 
 const navItems = [
   { label: "Inicio", href: "/" },
   { label: "Naturaleza", href: "/naturaleza" },
   { label: "Retratos", href: "/retratos" },
-  { label: "Deporte", href: "/deporte" },
+  { label: "Eventos", href: "/eventos" },
+  { label: "Viajes", href: "/viajes" },
   { label: "Contacto", href: "/contacto" },
 ];
 
@@ -38,7 +41,7 @@ const Header = () => {
             Martín Villegas
           </button>
 
-          <nav className="hidden md:flex items-center gap-10">
+          <nav className="hidden md:flex items-center gap-6 lg:gap-10">
             {navItems.map((item) => (
               <button
                 key={item.href}
@@ -52,6 +55,15 @@ const Header = () => {
                 {item.label}
               </button>
             ))}
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted-foreground hover:text-foreground transition-colors duration-300"
+              aria-label="Instagram @martinvillegas_ph"
+            >
+              <Instagram size={18} />
+            </a>
           </nav>
 
           <button
@@ -78,6 +90,14 @@ const Header = () => {
                 {item.label}
               </button>
             ))}
+            <a
+              href={INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-2 py-3 text-sm text-muted-foreground hover:text-foreground transition-colors duration-300"
+            >
+              <Instagram size={16} /> @martinvillegas_ph
+            </a>
           </nav>
         )}
       </div>
