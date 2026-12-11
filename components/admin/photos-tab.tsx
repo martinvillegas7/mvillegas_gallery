@@ -6,8 +6,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Crosshair,
-  House,
-  Star,
   Tags,
   Trash2,
   Upload,
@@ -19,7 +17,6 @@ import {
 } from "@/lib/categories";
 import {
   focalPointStyle,
-  MAX_HOME_IMAGES,
   parseGalleryImages,
   uniquePhotoTags,
   type GalleryImage,
@@ -82,8 +79,8 @@ type UploadStatus = {
   message?: string;
 };
 
-export default function PhotosTab() {
-  const [category, setCategory] = useState<GalleryCategory>("naturaleza");
+export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCategory } = {}) {
+  const [category, setCategory] = useState<GalleryCategory>(fixedCategory ?? "naturaleza");
   const [images, setImages] = useState<GalleryImage[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -219,63 +216,6 @@ export default function PhotosTab() {
     }
 
     applyImages(moveItem(imagesRef.current, from, to));
-  };
-
-  const toggleHero = (pathname: string) => {
-    applyImages(
-      images.map((image) => ({
-        ...image,
-        isHero: image.pathname === pathname ? !image.isHero : false,
-      }))
-    );
-  };
-
-  const toggleHome = (pathname: string) => {
-    const current = images.find((image) => image.pathname === pathname);
-    if (!current) {
-      return;
-    }
-
-    if (!current.isHome) {
-      const homeCount = images.filter((image) => image.isHome).length;
-      if (homeCount >= MAX_HOME_IMAGES) {
-        setActionError(
-          `Solo puedes elegir ${MAX_HOME_IMAGES} fotos para la portada del inicio. Quita una primero.`
-        );
-        return;
-      }
-
-      applyImages(
-        images.map((image) =>
-          image.pathname === pathname
-            ? { ...image, isHome: true, homeIndex: homeCount }
-            : image
-        )
-      );
-      return;
-    }
-
-    applyImages(
-      images
-        .map((image) =>
-          image.pathname === pathname
-            ? { ...image, isHome: false, homeIndex: null }
-            : image
-        )
-        .map((image) => {
-          if (!image.isHome || image.homeIndex === null) {
-            return image;
-          }
-          const removedIndex = current.homeIndex ?? 0;
-          return {
-            ...image,
-            homeIndex:
-              image.homeIndex > removedIndex
-                ? image.homeIndex - 1
-                : image.homeIndex,
-          };
-        })
-    );
   };
 
   const updateStatus = (id: string, patch: Partial<UploadStatus>) => {
@@ -435,7 +375,7 @@ export default function PhotosTab() {
 
   return (
     <div className="space-y-8">
-      <div>
+      <div className={fixedCategory ? "hidden" : undefined}>
         <p className="text-sm text-muted-foreground mb-3">Categoría</p>
         <div className="flex flex-wrap gap-2">
           {GALLERY_CATEGORIES.map((item) => (
@@ -544,10 +484,8 @@ export default function PhotosTab() {
         <p className="text-sm text-muted-foreground mb-4">
           Arrastra las tarjetas para ver cómo queda el orden antes de soltar.
           La mira ajusta qué parte se ve en la miniatura. Etiquetas = filtros de
-          la galería. Estrella = foto de la tarjeta de esta categoría en «Lo que
-          fotografío» (Eventos, Retratos y Naturaleza). Casa = portada del inicio
-          (hasta {MAX_HOME_IMAGES} por categoría; se toman las 3 primeras, empezando
-          por Eventos, y la primera va grande).
+          la galería. Las fotos de la portada y de las tarjetas se cambian con el
+          lápiz directamente en la página.
         </p>
         {saving ? (
           <p className="text-sm text-muted-foreground mb-3">Guardando...</p>
@@ -725,45 +663,6 @@ export default function PhotosTab() {
                         aria-label="Mover a la derecha"
                       >
                         <ChevronRight size={16} />
-                      </button>
-                    </div>
-                    <div className="flex gap-1">
-                      <button
-                        type="button"
-                        onClick={() => toggleHero(image.pathname)}
-                        className={`rounded-full p-1.5 cursor-pointer ${
-                          image.isHero
-                            ? "bg-white text-foreground"
-                            : "text-white/80 hover:text-white"
-                        }`}
-                        aria-label="Usar en la tarjeta de servicios"
-                        title="Foto de la tarjeta en «Lo que fotografío»"
-                      >
-                        <Star
-                          size={14}
-                          fill={image.isHero ? "currentColor" : "none"}
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleHome(image.pathname)}
-                        className={`rounded-full p-1.5 cursor-pointer ${
-                          image.isHome
-                            ? "bg-white text-foreground"
-                            : "text-white/80 hover:text-white"
-                        }`}
-                        aria-label="Usar en la portada del inicio"
-                        title="Portada del inicio"
-                      >
-                        <House
-                          size={14}
-                          fill={image.isHome ? "currentColor" : "none"}
-                        />
-                        {image.isHome ? (
-                          <span className="sr-only">
-                            Portada {(image.homeIndex ?? 0) + 1}
-                          </span>
-                        ) : null}
                       </button>
                     </div>
                   </div>

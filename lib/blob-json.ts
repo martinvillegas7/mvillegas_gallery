@@ -12,8 +12,9 @@ export async function fetchBlobJson(
   const url = getBlobPublicUrl(pathname);
 
   try {
+    // En lecturas frescas se evita la copia en caché de la CDN del Blob.
     const response = await fetch(
-      url,
+      options.fresh ? `${url}?t=${Date.now()}` : url,
       options.fresh
         ? { cache: "no-store" }
         : { next: { revalidate: 300, tags: [options.tag] } }

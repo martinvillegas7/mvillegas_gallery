@@ -1,7 +1,9 @@
+import { Instagram } from "lucide-react";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
-import { listCategoryImages } from "@/lib/images";
-import { getSiteContent } from "@/lib/site-content";
+import { listAllCategoryImages } from "@/lib/images";
+import { getSiteContent, textProps } from "@/lib/site-content";
+import { EditablePhoto, EditableText } from "@/components/admin/edit-mode";
 import { instagramProfileUrl } from "@/lib/site-content-types";
 import { focalPointStyle } from "@/lib/gallery-types";
 import { BUTTON_DARK, BUTTON_LIGHT, WhatsappIcon } from "@/components/whatsapp-button";
@@ -11,8 +13,15 @@ import { getDictionary, type Locale } from "@/lib/i18n";
 
 export default async function PrintsPage({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).prints;
-  const [content, nature] = await Promise.all([getSiteContent(), listCategoryImages("naturaleza")]);
-  const photo = nature.find((image) => image.pathname.includes("naturaleza/dsc5324")) ?? nature[0] ?? null;
+  const [content, galleries] = await Promise.all([getSiteContent(), listAllCategoryImages()]);
+  const tx = textProps(content, locale);
+  const nature = galleries.naturaleza;
+  const chosenPath = content.photos["prints-page"];
+  const photo =
+    (chosenPath ? Object.values(galleries).flat().find((image) => image.pathname === chosenPath) : undefined) ??
+    nature.find((image) => image.pathname.includes("naturaleza/dsc5324")) ??
+    nature[0] ??
+    null;
 
   return (
     <main className="w-full overflow-hidden">
@@ -20,16 +29,16 @@ export default async function PrintsPage({ locale }: { locale: Locale }) {
       <section className="w-full pt-28 md:pt-36 px-4 sm:px-6 lg:px-14">
         <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
           <div>
-            <p className="text-xs tracking-[0.24em] uppercase text-muted-foreground mb-5">{t.eyebrow}</p>
-            <h1 className="font-serif font-normal text-5xl md:text-[64px] leading-[1.05] mb-6">{t.title}</h1>
-            <p className="text-muted-foreground text-lg leading-relaxed mb-12 max-w-lg">{t.intro}</p>
+            <EditableText {...tx("prints.eyebrow", t.eyebrow)} as="p" className="text-xs tracking-[0.24em] uppercase text-muted-foreground mb-5" />
+            <EditableText {...tx("prints.title", t.title)} as="h1" italics className="font-serif font-normal text-5xl md:text-[64px] leading-[1.05] mb-6" />
+            <EditableText {...tx("prints.intro", t.intro)} as="p" multiline className="text-muted-foreground text-lg leading-relaxed mb-12 max-w-lg" />
             <ol className="space-y-8 mb-12">
               {t.steps.map((step, index) => (
                 <li key={step.title} className="flex gap-5">
                   <span className="font-serif text-3xl leading-none w-6 shrink-0">{index + 1}</span>
                   <div>
-                    <h2 className="font-serif font-medium text-2xl mb-1">{step.title}</h2>
-                    <p className="text-muted-foreground leading-relaxed">{step.text}</p>
+                    <EditableText {...tx(`prints.step${index + 1}.title`, step.title)} as="h2" className="font-serif font-medium text-2xl mb-1" />
+                    <EditableText {...tx(`prints.step${index + 1}.text`, step.text)} as="p" multiline className="text-muted-foreground leading-relaxed" />
                   </div>
                 </li>
               ))}
@@ -44,10 +53,12 @@ export default async function PrintsPage({ locale }: { locale: Locale }) {
                 rel="noopener noreferrer"
                 className={BUTTON_LIGHT}
               >
+                <Instagram size={18} strokeWidth={1.7} aria-hidden="true" />
                 {t.instagram}
               </a>
             </div>
           </div>
+          <EditablePhoto slot="prints-page" current={photo?.pathname} defaultCategory="naturaleza">
           <div className="relative aspect-[4/5] bg-muted overflow-hidden rounded-2xl">
             {photo && (
               <img
@@ -60,6 +71,7 @@ export default async function PrintsPage({ locale }: { locale: Locale }) {
               />
             )}
           </div>
+          </EditablePhoto>
         </div>
       </section>
       <Footer locale={locale} />
