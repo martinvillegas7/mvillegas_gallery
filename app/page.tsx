@@ -7,7 +7,7 @@ import Testimonials from "@/components/testimonials";
 import About from "@/components/about";
 import FinalCta from "@/components/final-cta";
 import Footer from "@/components/footer";
-import { GALLERY_CATEGORIES, GALLERY_CATEGORY_LABELS } from "@/lib/categories";
+import { GALLERY_CATEGORY_LABELS } from "@/lib/categories";
 import { listAllCategoryImages } from "@/lib/images";
 import { getSiteContent } from "@/lib/site-content";
 import { pickPhoto } from "@/lib/pick-photo";
@@ -62,7 +62,9 @@ export default async function Home() {
     },
   ];
 
-  const tabs: PortfolioTab[] = GALLERY_CATEGORIES.map((category) => ({
+  // Eventos y retratos primero: es lo que se contrata en Medellín.
+  const order = ["eventos", "retratos", "naturaleza", "viajes"] as const;
+  const tabs: PortfolioTab[] = order.map((category) => ({
     key: category,
     label: category === "viajes" ? "Viajes" : GALLERY_CATEGORY_LABELS[category],
     href: `/${category}`,

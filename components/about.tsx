@@ -23,9 +23,9 @@ const About = ({
   return (
     <section
       id="about"
-      className="w-full py-24 md:py-32 px-4 sm:px-6 lg:px-14 scroll-mt-24"
+      className="w-full pt-24 md:pt-32 px-4 sm:px-6 lg:px-14 scroll-mt-24"
     >
-      <div className="max-w-[1440px] mx-auto border-t border-border pt-24 md:pt-32">
+      <div className="max-w-[1440px] mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-20 items-center">
           <ScrollReveal>
             <div>
@@ -59,7 +59,7 @@ const About = ({
         </div>
 
         <ScrollReveal delay={80}>
-          <div className="flex justify-center mt-16 md:mt-20">
+          <div className="flex justify-center mt-12 md:mt-14">
             <a
               href={instagramProfileUrl(instagram)}
               target="_blank"
