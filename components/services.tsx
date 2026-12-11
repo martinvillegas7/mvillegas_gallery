@@ -21,9 +21,6 @@ const Services = ({ services, locale }: { services: Service[]; locale: Locale })
             <h2 className="font-serif text-4xl md:text-[56px] leading-none">
               {t.titleStart} <em className="italic">{t.titleEm}</em>
             </h2>
-            <p className="text-muted-foreground max-w-sm">
-              {t.intro}
-            </p>
           </div>
         </ScrollReveal>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">

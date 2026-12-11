@@ -54,17 +54,16 @@ const es = {
   },
   hero: {
     eyebrow: "Fotógrafo · Medellín · París",
-    titleStart: "Fotógrafo de eventos, retratos y",
+    titleStart: "Fotógrafo de eventos, retratos, naturaleza y",
     titleEm: "mascotas",
     titleEnd: "en Medellín.",
-    subtitle: "Fotos naturales y con estilo que cuentan tu evento o tu historia. Entrega rápida en galería privada, lista para compartir.",
+    subtitle: "Fotos naturales y con estilo que cuentan tu evento o tu historia, con luz real y sin poses forzadas.",
     portfolio: "Ver portafolio",
     write: "Escríbeme",
   },
   services: {
     titleStart: "Lo que",
     titleEm: "fotografío",
-    intro: "En Medellín y donde haga falta. Cada trabajo se ajusta a lo que necesitas.",
     seePhotos: "Ver fotos",
     items: {
       eventos: { title: "Eventos y marcas", text: "Celebraciones, lanzamientos y conferencias, y contenido con gente real para redes y catálogos. Fotos naturales, sin interrumpir lo que pasa." },
@@ -169,17 +168,16 @@ const en: Dictionary = {
   },
   hero: {
     eyebrow: "Photographer · Medellín · Paris",
-    titleStart: "Event, portrait and",
+    titleStart: "Event, portrait, nature and",
     titleEm: "pet",
     titleEnd: "photographer in Medellín.",
-    subtitle: "Natural, stylish photos that tell the story of your event or your life. Fast delivery in a private gallery, ready to share.",
+    subtitle: "Natural, stylish photos that tell the story of your event or your life, with real light and no forced poses.",
     portfolio: "View portfolio",
     write: "Message me",
   },
   services: {
     titleStart: "What I",
     titleEm: "photograph",
-    intro: "In Medellín and wherever you need me. Every job is shaped around what you need.",
     seePhotos: "See photos",
     items: {
       eventos: { title: "Events and brands", text: "Celebrations, launches and conferences, plus content with real people for social media and catalogs. Natural photos that never interrupt the moment." },
