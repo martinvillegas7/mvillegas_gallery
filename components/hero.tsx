@@ -8,9 +8,23 @@ type HeroProps = {
   main: GalleryImage | null;
   side: [GalleryImage | null, GalleryImage | null];
   locale: Locale;
+  // Titular y subtítulo del panel /admin (solo español). Vacíos = los de la web.
+  title?: string;
+  subtitle?: string;
 };
 
-const Hero = ({ main, side, locale }: HeroProps) => {
+// "*palabra*" se muestra en cursiva.
+function withItalics(text: string) {
+  return text.split(/(\*[^*]+\*)/).map((part, index) =>
+    part.startsWith("*") && part.endsWith("*") && part.length > 2 ? (
+      <em key={index} className="italic">{part.slice(1, -1)}</em>
+    ) : (
+      part
+    ),
+  );
+}
+
+const Hero = ({ main, side, locale, title, subtitle }: HeroProps) => {
   const t = getDictionary(locale).hero;
   return (
     <section id="hero" className="w-full pt-28 md:pt-32 px-4 sm:px-6 lg:px-14">
@@ -19,12 +33,14 @@ const Hero = ({ main, side, locale }: HeroProps) => {
           <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground mb-6">
             {t.eyebrow}
           </p>
-          <h1 className="font-serif text-[42px] sm:text-6xl xl:text-[76px] leading-[1.02] mb-6 text-balance">
-            {t.titleStart} <em className="italic">{t.titleEm}</em> {t.titleEnd}
+          <h1 className="font-serif text-[42px] sm:text-6xl xl:text-[76px] leading-[1.02] mb-8 text-balance">
+            {withItalics(title?.trim() || t.title)}
           </h1>
-          <p className="text-muted-foreground text-base md:text-lg leading-relaxed max-w-md mb-8">
-            {t.subtitle}
-          </p>
+          {subtitle?.trim() ? (
+            <p className="text-muted-foreground text-base md:text-lg leading-relaxed max-w-md -mt-2 mb-8">
+              {subtitle.trim()}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-3">
             <Link href="#portafolio" className={BUTTON_DARK}>
               {t.portfolio}

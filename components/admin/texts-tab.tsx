@@ -125,10 +125,11 @@ export default function TextsTab() {
   return (
     <form onSubmit={handleSubmit} className="space-y-10 max-w-2xl">
       <section className="space-y-4">
-        <h2 className="font-serif text-xl font-bold">Hero</h2>
+        <h2 className="font-serif text-xl font-bold">Inicio</h2>
+        <p className="text-sm text-muted-foreground">Titular grande del inicio (en español). Pon entre *asteriscos* la palabra que va en cursiva. Si lo dejas vacío se usa el de la web.</p>
         <div>
           <label htmlFor="hero-title" className="block text-sm font-serif mb-2">
-            Título
+            Titular
           </label>
           <input
             id="hero-title"
@@ -145,7 +146,7 @@ export default function TextsTab() {
         </div>
         <div>
           <label htmlFor="hero-subtitle" className="block text-sm font-serif mb-2">
-            Subtítulo
+            Subtítulo (opcional: si está vacío no se muestra)
           </label>
           <textarea
             id="hero-subtitle"

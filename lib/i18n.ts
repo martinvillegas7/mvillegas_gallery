@@ -54,10 +54,7 @@ const es = {
   },
   hero: {
     eyebrow: "Fotógrafo · Medellín · París",
-    titleStart: "Fotógrafo de eventos, retratos, naturaleza y",
-    titleEm: "mascotas",
-    titleEnd: "en Medellín.",
-    subtitle: "Fotos naturales y con estilo que cuentan tu evento o tu historia, con luz real y sin poses forzadas.",
+    title: "Fotógrafo de eventos, retratos, naturaleza y *mascotas* en Medellín.",
     portfolio: "Ver portafolio",
     write: "Escríbeme",
   },
@@ -168,10 +165,7 @@ const en: Dictionary = {
   },
   hero: {
     eyebrow: "Photographer · Medellín · Paris",
-    titleStart: "Event, portrait, nature and",
-    titleEm: "pet",
-    titleEnd: "photographer in Medellín.",
-    subtitle: "Natural, stylish photos that tell the story of your event or your life, with real light and no forced poses.",
+    title: "Event, portrait, nature and *pet* photographer in Medellín.",
     portfolio: "View portfolio",
     write: "Message me",
   },

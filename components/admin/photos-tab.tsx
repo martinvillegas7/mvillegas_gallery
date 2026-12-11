@@ -240,7 +240,7 @@ export default function PhotosTab() {
       const homeCount = images.filter((image) => image.isHome).length;
       if (homeCount >= MAX_HOME_IMAGES) {
         setActionError(
-          `Solo puedes elegir ${MAX_HOME_IMAGES} fotos para Proyectos en el inicio. Quita una primero.`
+          `Solo puedes elegir ${MAX_HOME_IMAGES} fotos para la portada del inicio. Quita una primero.`
         );
         return;
       }
@@ -544,8 +544,10 @@ export default function PhotosTab() {
         <p className="text-sm text-muted-foreground mb-4">
           Arrastra las tarjetas para ver cómo queda el orden antes de soltar.
           La mira ajusta qué parte se ve en la miniatura. Etiquetas = filtros de
-          la galería. Estrella = Bienvenidos. Casa = Proyectos en el inicio
-          (máximo {MAX_HOME_IMAGES}).
+          la galería. Estrella = foto de la tarjeta de esta categoría en «Lo que
+          fotografío» (Eventos, Retratos y Naturaleza). Casa = portada del inicio
+          (hasta {MAX_HOME_IMAGES} por categoría; se toman las 3 primeras, empezando
+          por Eventos, y la primera va grande).
         </p>
         {saving ? (
           <p className="text-sm text-muted-foreground mb-3">Guardando...</p>
@@ -734,8 +736,8 @@ export default function PhotosTab() {
                             ? "bg-white text-foreground"
                             : "text-white/80 hover:text-white"
                         }`}
-                        aria-label="Usar en Bienvenidos"
-                        title="Bienvenidos"
+                        aria-label="Usar en la tarjeta de servicios"
+                        title="Foto de la tarjeta en «Lo que fotografío»"
                       >
                         <Star
                           size={14}
@@ -750,8 +752,8 @@ export default function PhotosTab() {
                             ? "bg-white text-foreground"
                             : "text-white/80 hover:text-white"
                         }`}
-                        aria-label="Usar en Proyectos del inicio"
-                        title="Proyectos en el inicio"
+                        aria-label="Usar en la portada del inicio"
+                        title="Portada del inicio"
                       >
                         <House
                           size={14}
@@ -759,7 +761,7 @@ export default function PhotosTab() {
                         />
                         {image.isHome ? (
                           <span className="sr-only">
-                            Proyectos {(image.homeIndex ?? 0) + 1}
+                            Portada {(image.homeIndex ?? 0) + 1}
                           </span>
                         ) : null}
                       </button>
