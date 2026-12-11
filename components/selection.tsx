@@ -1,5 +1,6 @@
 import Link from "next/link";
 import ScrollReveal from "@/components/scroll-reveal";
+import Masonry from "@/components/masonry";
 import {
   GALLERY_CATEGORIES,
   GALLERY_CATEGORY_LABELS,
@@ -43,7 +44,7 @@ function homeSelection(galleries: Record<GalleryCategory, GalleryImage[]>) {
       if (list[round]) result.push(list[round]);
     }
   }
-  return result;
+  return result.slice(0, 6);
 }
 
 const Selection = ({ galleries }: SelectionProps) => {
@@ -103,13 +104,11 @@ const Selection = ({ galleries }: SelectionProps) => {
                 </p>
               </div>
             </ScrollReveal>
-            <div className="columns-2 lg:columns-3 gap-3 md:gap-4">
-              {selection.map(({ image, slug }) => (
-                <Link
-                  key={image.src}
-                  href={`/${slug}`}
-                  className="block mb-3 md:mb-4 break-inside-avoid group"
-                >
+            <Masonry
+              items={selection}
+              getKey={({ image }) => image.src}
+              renderItem={({ image, slug }) => (
+                <Link href={`/${slug}`} className="block group">
                   <img
                     src={optimizedSrc(image.src, 1080)}
                     srcSet={optimizedSrcSet(image.src)}
@@ -119,8 +118,8 @@ const Selection = ({ galleries }: SelectionProps) => {
                     loading="lazy"
                   />
                 </Link>
-              ))}
-            </div>
+              )}
+            />
           </div>
         </section>
       )}

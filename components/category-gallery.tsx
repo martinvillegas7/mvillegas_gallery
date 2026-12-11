@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import ScrollReveal from "@/components/scroll-reveal";
+import Masonry from "@/components/masonry";
 import { optimizedSrc, optimizedSrcSet, photoAlt } from "@/lib/optimized-image";
 import {
   photoHasTag,
@@ -147,12 +148,13 @@ const CategoryGallery = ({
           </div>
         ) : photos.length > 0 ? (
           visiblePhotos.length > 0 ? (
-            <div className="columns-2 lg:columns-3 gap-3 md:gap-4">
-              {visiblePhotos.map((photo, index) => (
+            <Masonry
+              items={visiblePhotos}
+              getKey={(photo) => photo.src}
+              renderItem={(photo, index) => (
                 <button
-                  key={photo.src}
                   onClick={() => setSelectedIndex(index)}
-                  className="block w-full mb-3 md:mb-4 break-inside-avoid group cursor-pointer"
+                  className="block w-full group cursor-pointer"
                   aria-label={`Ver foto ${index + 1} en grande`}
                 >
                   <img
@@ -161,11 +163,11 @@ const CategoryGallery = ({
                     sizes="(min-width: 1024px) 33vw, 50vw"
                     alt={photoAlt(photo.alt, `${title}, foto ${index + 1}`)}
                     className="w-full h-auto block transition-opacity duration-500 group-hover:opacity-90"
-                    loading={index < 6 ? "eager" : "lazy"}
+                    loading="lazy"
                   />
                 </button>
-              ))}
-            </div>
+              )}
+            />
           ) : (
             <div className="text-center py-20">
               <p className="text-muted-foreground text-lg">

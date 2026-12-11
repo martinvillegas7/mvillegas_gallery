@@ -25,7 +25,7 @@ const Hero = ({
   return (
     <section id="hero" className="w-full pt-24 md:pt-28 px-4 sm:px-6 lg:px-14">
       <div className="max-w-[1440px] mx-auto">
-        <div className="relative w-full aspect-[4/5] sm:aspect-[16/9] max-h-[78vh] bg-muted overflow-hidden">
+        <div className="relative w-full aspect-[4/5] sm:aspect-[16/9] max-h-[68vh] bg-muted overflow-hidden">
           {photo && (
             <img
               src={optimizedSrc(photo.src, 1920)}
