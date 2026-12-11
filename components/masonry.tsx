@@ -98,13 +98,15 @@ export default function Masonry<T>({ items, renderItem, getKey, getRatio }: Maso
         >
           {columnsOf(items, count, ratioOf).map((column, columnIndex) => (
             <div key={columnIndex} className="flex-1 min-w-0 flex flex-col gap-3 md:gap-4">
-              {column.map(({ item, index }, position) => (
-                // La última foto de cada columna se estira un poco (recortando
-                // los bordes) para que todas las columnas terminen parejas.
+              {column.map(({ item, index }) => (
+                // Las columnas más cortas se estiran para terminar parejas: el
+                // espacio extra se reparte entre sus fotos según su alto, así
+                // cada una se recorta solo un poco en los bordes.
                 <div
                   key={getKey(item)}
                   data-masonry-key={getKey(item)}
-                  className={position === column.length - 1 ? "masonry-fill flex-1 min-h-0 flex" : undefined}
+                  className="masonry-fill flex min-h-0"
+                  style={{ flexGrow: ratioOf(item) ?? 0.75, flexBasis: "auto" }}
                 >
                   {renderItem(item, index)}
                 </div>
