@@ -36,8 +36,12 @@ const Selection = ({ galleries }: SelectionProps) => {
       slug,
       title: GALLERY_CATEGORY_LABELS[slug],
       subtitle: CATEGORY_SUBTITLES[slug],
-      photos:
-        homePhotos.length > 0 ? homePhotos.slice(0, 2) : images.slice(0, 2),
+      // Si hay menos de 2 fotos marcadas para el inicio, se completa con las
+      // primeras de la galería para que nunca quede un espacio vacío.
+      photos: [
+        ...homePhotos,
+        ...images.filter((image) => !image.isHome),
+      ].slice(0, 2),
     };
   });
 
