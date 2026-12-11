@@ -1,0 +1,64 @@
+import Link from "next/link";
+import ScrollReveal from "@/components/scroll-reveal";
+import Photo from "@/components/photo";
+import type { GalleryImage } from "@/lib/gallery-types";
+import { getDictionary, type Locale } from "@/lib/i18n";
+
+export type Service = {
+  title: string;
+  text: string;
+  photo: GalleryImage | null;
+  links: { label: string; href: string }[];
+};
+
+const Services = ({ services, locale }: { services: Service[]; locale: Locale }) => {
+  const t = getDictionary(locale).services;
+  return (
+    <section id="servicios" className="w-full pt-24 md:pt-36 px-4 sm:px-6 lg:px-14 scroll-mt-20">
+      <div className="max-w-[1440px] mx-auto">
+        <ScrollReveal>
+          <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10 md:mb-14">
+            <h2 className="font-serif text-4xl md:text-[56px] leading-none">
+              {t.titleStart} <em className="italic">{t.titleEm}</em>
+            </h2>
+          </div>
+        </ScrollReveal>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-12">
+          {services.map((service, index) => (
+            <ScrollReveal key={service.title} delay={index * 80}>
+              <div className="group flex flex-col h-full">
+                <Link href={service.links[0].href} tabIndex={-1} aria-hidden="true">
+                  <Photo
+                    photo={service.photo}
+                    alt={service.title}
+                    locale={locale}
+                    sizes="(min-width: 1024px) 25vw, (min-width: 640px) 50vw, 100vw"
+                    className="aspect-[4/5] mb-5 transition-shadow duration-500 group-hover:shadow-[0_16px_40px_-16px_rgba(20,20,20,0.45)]"
+                  />
+                </Link>
+                <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground mb-2">
+                  0{index + 1}
+                </p>
+                <h3 className="font-serif text-2xl md:text-[28px] leading-tight mb-2">{service.title}</h3>
+                <p className="text-muted-foreground leading-relaxed mb-4 flex-1">{service.text}</p>
+                <div className="flex flex-wrap gap-x-5 gap-y-1">
+                  {service.links.map((link) => (
+                    <Link
+                      key={link.href}
+                      href={link.href}
+                      className="text-sm text-foreground/80 hover:text-foreground underline-offset-4 hover:underline transition-colors"
+                    >
+                      {link.label} <span aria-hidden="true">→</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            </ScrollReveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+};
+
+export default Services;

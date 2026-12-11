@@ -20,9 +20,9 @@ export type SiteContent = {
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
   hero: {
-    title: "Bienvenidos",
+    title: "Fotografía de naturaleza, personas y viajes.",
     subtitle:
-      "Fotografía profesional de naturaleza, retrato, eventos y viajes. Cada imagen, un momento que no se repite.",
+      "Soy Martín, fotógrafo colombiano. Viajo buscando animales, lugares y gente que vale la pena recordar.",
   },
   about: {
     text: `Soy Martín, fotógrafo apasionado por la naturaleza, los retratos y los viajes. Me fascina observar, esperar y capturar la vida en su entorno: aves en pleno vuelo, la quietud de un paisaje al amanecer o ese instante fugaz en que un animal deja entrever su personalidad.
