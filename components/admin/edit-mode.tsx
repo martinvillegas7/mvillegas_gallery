@@ -72,8 +72,22 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       if (!document.title.startsWith("✏️ Admin")) document.title = `✏️ Admin · ${document.title}`;
     };
     mark();
-    const timer = window.setTimeout(mark, 300);
-    return () => window.clearTimeout(timer);
+    // El menú usa enlaces a secciones (#servicios…) que cambian la dirección
+    // sin cambiar de página: se vuelve a poner la marca después de cada clic.
+    const later = () => {
+      window.setTimeout(mark, 60);
+      window.setTimeout(mark, 500);
+    };
+    const timer = window.setInterval(mark, 1500);
+    document.addEventListener("click", later, true);
+    window.addEventListener("hashchange", later);
+    window.addEventListener("popstate", later);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("click", later, true);
+      window.removeEventListener("hashchange", later);
+      window.removeEventListener("popstate", later);
+    };
   }, [isAdmin, pathname]);
 
   const setEditing = useCallback((value: boolean) => {
@@ -97,7 +111,7 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   );
 }
 
-async function patchContent(patch: Record<string, unknown>): Promise<string | null> {
+export async function patchContent(patch: Record<string, unknown>): Promise<string | null> {
   try {
     const response = await adminFetch("/api/site-content", {
       method: "PATCH",
@@ -111,7 +125,7 @@ async function patchContent(patch: Record<string, unknown>): Promise<string | nu
   }
 }
 
-function reloadSoon() {
+export function reloadSoon() {
   // Un momento para que la web se regenere con el cambio.
   window.setTimeout(() => window.location.reload(), 600);
 }
@@ -414,26 +428,8 @@ function PhotoPicker({
   defaultCategory?: GalleryCategory;
   onClose: () => void;
 }) {
-  const [category, setCategory] = useState<GalleryCategory>(categoryOf(current) ?? defaultCategory ?? "naturaleza");
-  const [images, setImages] = useState<GalleryImage[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    setImages(null);
-    fetch(`/api/images?category=${category}`, { cache: "no-store" })
-      .then((response) => response.json())
-      .then((data: unknown) => {
-        if (!cancelled) setImages(parseGalleryImages(data));
-      })
-      .catch(() => {
-        if (!cancelled) setError("No se pudieron cargar las fotos.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [category]);
 
   const choose = async (pathname: string | null) => {
     setSaving(true);
@@ -448,7 +444,64 @@ function PhotoPicker({
   };
 
   return (
-    <Modal title="Elegir foto" onClose={onClose} wide>
+    <PhotoChooser
+      current={current ? [current] : []}
+      defaultCategory={defaultCategory}
+      onPick={(image) => void choose(image.pathname)}
+      onClose={onClose}
+      busy={saving}
+      error={error}
+      action={
+        <button type="button" disabled={saving} onClick={() => void choose(null)} className={BTN_LIGHT}>
+          <RotateCcw size={14} /> Volver a la original
+        </button>
+      }
+    />
+  );
+}
+
+// Ventana para elegir una foto de cualquier galería.
+export function PhotoChooser({
+  current = [],
+  defaultCategory,
+  onPick,
+  onClose,
+  busy = false,
+  error = "",
+  action,
+  title = "Elegir foto",
+}: {
+  current?: string[];
+  defaultCategory?: GalleryCategory;
+  onPick: (image: GalleryImage) => void;
+  onClose: () => void;
+  busy?: boolean;
+  error?: string;
+  action?: ReactNode;
+  title?: string;
+}) {
+  const [category, setCategory] = useState<GalleryCategory>(categoryOf(current[0] ?? null) ?? defaultCategory ?? "naturaleza");
+  const [images, setImages] = useState<GalleryImage[] | null>(null);
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+    setImages(null);
+    fetch(`/api/images?category=${category}`, { cache: "no-store" })
+      .then((response) => response.json())
+      .then((data: unknown) => {
+        if (!cancelled) setImages(parseGalleryImages(data));
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError("No se pudieron cargar las fotos.");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [category]);
+
+  return (
+    <Modal title={title} onClose={onClose} wide>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
         <div className="flex flex-wrap gap-2">
           {GALLERY_CATEGORIES.map((item) => (
@@ -464,24 +517,22 @@ function PhotoPicker({
             </button>
           ))}
         </div>
-        <button type="button" disabled={saving} onClick={() => void choose(null)} className={BTN_LIGHT}>
-          <RotateCcw size={14} /> Volver a la original
-        </button>
+        {action}
       </div>
-      {error ? <p className="text-sm text-red-600 mb-3" role="alert">{error}</p> : null}
-      {saving ? <p className="text-sm text-muted-foreground mb-3">Guardando…</p> : null}
+      {error || loadError ? <p className="text-sm text-red-600 mb-3" role="alert">{error || loadError}</p> : null}
+      {busy ? <p className="text-sm text-muted-foreground mb-3">Guardando…</p> : null}
       {images === null ? (
         <p className="text-sm text-muted-foreground">Cargando fotos…</p>
       ) : (
         <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3">
           {images.map((image) => {
-            const selected = image.pathname === current;
+            const selected = current.includes(image.pathname);
             return (
               <button
                 key={image.pathname}
                 type="button"
-                disabled={saving}
-                onClick={() => void choose(image.pathname)}
+                disabled={busy}
+                onClick={() => onPick(image)}
                 className={`relative aspect-[4/5] overflow-hidden rounded-xl cursor-pointer bg-muted ${
                   selected ? "ring-4 ring-foreground" : "hover:opacity-85"
                 }`}

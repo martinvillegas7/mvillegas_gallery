@@ -12,7 +12,8 @@ import { useLocale } from "@/components/use-locale";
 import { getDictionary } from "@/lib/i18n";
 import type { TextProps } from "@/lib/site-content-types";
 import { isGalleryCategory } from "@/lib/categories";
-import { EditableText, EditGalleryButton, EditPhotoListButton } from "@/components/admin/edit-mode";
+import { EditableText, EditGalleryButton, PhotoChooser, patchContent, reloadSoon, useAdmin } from "@/components/admin/edit-mode";
+import { ChevronLeft, ChevronRight, GripVertical, Pencil, Plus, RotateCcw, X } from "lucide-react";
 
 export type PortfolioTab = {
   key: string;
@@ -43,7 +44,47 @@ export default function PortfolioTabs({
     if (requested && tabs.some((tab) => tab.key === requested)) setActive(requested);
   }, [requested, tabs]);
   const current = tabs.find((tab) => tab.key === active) ?? tabs[0];
+
+  // Modo edición: las fotos se ordenan arrastrándolas aquí mismo, y cada una
+  // tiene lápiz (cambiar) y X (quitar). Los cambios se ven al instante y se
+  // guardan con el botón de abajo.
+  const { editing } = useAdmin();
+  const [drafts, setDrafts] = useState<Record<string, GalleryImage[]>>({});
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+  const [chooser, setChooser] = useState<{ index: number | null } | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState("");
+
   if (!current) return null;
+  const photos = (editing ? drafts[current.key] : undefined) ?? current.photos;
+  const dirtyKeys = Object.keys(drafts);
+  const update = (next: GalleryImage[]) => setDrafts((all) => ({ ...all, [current.key]: next }));
+  const move = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= photos.length) return;
+    const next = [...photos];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    update(next);
+  };
+  const save = async (lists: Record<string, string[] | null>) => {
+    setSaving(true);
+    setSaveError("");
+    const failed = await patchContent({ lists });
+    if (failed) {
+      setSaveError(failed);
+      setSaving(false);
+      return;
+    }
+    reloadSoon();
+  };
+  const saveAll = () =>
+    save(
+      Object.fromEntries(
+        Object.entries(drafts).map(([key, list]) => [`portfolio-${key}`, list.map((photo) => photo.pathname)]),
+      ),
+    );
+  const defaultCategory = isGalleryCategory(current.key) ? current.key : current.key === "mascotas" ? "eventos" : undefined;
 
   return (
     <section id="portafolio" className="w-full pt-24 md:pt-36 px-4 sm:px-6 lg:px-14 scroll-mt-20">
@@ -72,33 +113,141 @@ export default function PortfolioTabs({
           </div>
         </ScrollReveal>
 
-        <div className="flex flex-wrap justify-end gap-2 -mt-4 mb-6 empty:hidden">
-          <EditPhotoListButton
-            key={current.key}
-            listKey={`portfolio-${current.key}`}
-            current={current.photos.map((photo) => photo.pathname)}
-            label={`Elegir fotos de «${current.label}»`}
-            defaultCategory={isGalleryCategory(current.key) ? current.key : current.key === "mascotas" ? "eventos" : undefined}
-          />
-          {isGalleryCategory(current.key) ? <EditGalleryButton category={current.key} /> : null}
-        </div>
+        {editing ? (
+          <div className="flex flex-wrap items-center justify-end gap-2 -mt-4 mb-6 font-sans">
+            <p className="text-sm text-muted-foreground mr-auto">
+              Arrastra las fotos para cambiar el orden. ✏️ cambia una foto, ✕ la quita.
+            </p>
+            <button
+              type="button"
+              onClick={() => setChooser({ index: null })}
+              className="inline-flex items-center gap-2 rounded-full bg-[#141414] text-white pl-3 pr-4 py-2 text-sm cursor-pointer"
+            >
+              <Plus size={15} /> Agregar foto
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void save({ [`portfolio-${current.key}`]: null })}
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-white/70 pl-3 pr-4 py-2 text-sm cursor-pointer"
+              title="Quita tu selección y vuelve a mostrar las primeras fotos de la galería"
+            >
+              <RotateCcw size={14} /> Automáticas
+            </button>
+            {isGalleryCategory(current.key) ? <EditGalleryButton category={current.key} /> : null}
+          </div>
+        ) : null}
 
         <Masonry
           key={current.key}
-          items={current.photos}
-          getKey={(photo) => photo.src}
+          items={photos}
+          getKey={(photo) => photo.pathname}
           getRatio={(photo) => (photo.width && photo.height ? photo.height / photo.width : undefined)}
-          renderItem={(photo, index) => (
-            <img
-              src={optimizedSrc(photo.src, 1080)}
-              srcSet={optimizedSrcSet(photo.src)}
-              sizes="(min-width: 1024px) 33vw, 50vw"
-              alt={photoAlt(photo, locale, t.photo(current.label, index + 1))}
-              className="w-full h-auto block rounded-2xl"
-              loading="lazy"
-            />
-          )}
+          renderItem={(photo, index) => {
+            const image = (
+              <img
+                src={optimizedSrc(photo.src, 1080)}
+                srcSet={optimizedSrcSet(photo.src)}
+                sizes="(min-width: 1024px) 33vw, 50vw"
+                alt={photoAlt(photo, locale, t.photo(current.label, index + 1))}
+                className="w-full h-auto block rounded-2xl"
+                loading="lazy"
+                draggable={false}
+              />
+            );
+            if (!editing) return image;
+            const control =
+              "w-8 h-8 rounded-full bg-white/95 text-foreground flex items-center justify-center shadow cursor-pointer hover:scale-110 transition-transform";
+            return (
+              <div
+                draggable
+                onDragStart={(event) => {
+                  setDragIndex(index);
+                  event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", String(index));
+                }}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  if (overIndex !== index) setOverIndex(index);
+                }}
+                onDragLeave={() => setOverIndex((value) => (value === index ? null : value))}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (dragIndex !== null) move(dragIndex, index);
+                  setDragIndex(null);
+                  setOverIndex(null);
+                }}
+                onDragEnd={() => {
+                  setDragIndex(null);
+                  setOverIndex(null);
+                }}
+                className={`relative flex flex-col rounded-2xl cursor-grab active:cursor-grabbing transition-opacity ${
+                  dragIndex === index ? "opacity-40" : ""
+                } ${overIndex === index && dragIndex !== null && dragIndex !== index ? "outline outline-4 outline-[#141414] outline-offset-2" : ""}`}
+              >
+                {image}
+                <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-black/70 text-white text-xs pl-1 pr-2 py-1 pointer-events-none font-sans">
+                  <GripVertical size={14} /> {index + 1}
+                </span>
+                <div className="absolute top-2 right-2 flex gap-1.5">
+                  <button type="button" onClick={() => setChooser({ index })} className={control} aria-label="Cambiar esta foto" title="Cambiar esta foto">
+                    <Pencil size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => update(photos.filter((_, position) => position !== index))}
+                    className={control}
+                    aria-label="Quitar esta foto"
+                    title="Quitar esta foto"
+                  >
+                    <X size={15} />
+                  </button>
+                </div>
+                <div className="absolute bottom-2 right-2 flex gap-1.5 lg:hidden">
+                  <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0} className={`${control} disabled:opacity-40`} aria-label="Mover antes">
+                    <ChevronLeft size={16} />
+                  </button>
+                  <button type="button" onClick={() => move(index, index + 1)} disabled={index === photos.length - 1} className={`${control} disabled:opacity-40`} aria-label="Mover después">
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+              </div>
+            );
+          }}
         />
+
+        {editing && chooser ? (
+          <PhotoChooser
+            title={chooser.index === null ? "Agregar foto" : "Cambiar foto"}
+            current={photos.map((photo) => photo.pathname)}
+            defaultCategory={defaultCategory}
+            onClose={() => setChooser(null)}
+            onPick={(picked) => {
+              const without = photos.filter((photo) => photo.pathname !== picked.pathname);
+              if (chooser.index === null) {
+                update([...without, picked]);
+              } else {
+                const target = photos[chooser.index];
+                const next = photos.map((photo) => (photo === target ? picked : photo));
+                update(next.filter((photo, position) => photo.pathname !== picked.pathname || next.indexOf(photo) === position));
+              }
+              setChooser(null);
+            }}
+          />
+        ) : null}
+
+        {editing && dirtyKeys.length > 0 ? (
+          <div className="fixed bottom-20 sm:bottom-6 left-1/2 -translate-x-1/2 z-[95] flex items-center gap-2 rounded-full bg-[#141414] text-white pl-5 pr-1.5 py-1.5 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.6)] font-sans text-sm">
+            <span className="whitespace-nowrap">Cambios sin guardar en el portafolio</span>
+            {saveError ? <span className="text-red-300">{saveError}</span> : null}
+            <button type="button" onClick={() => setDrafts({})} disabled={saving} className="rounded-full px-3 py-2 hover:bg-white/10 cursor-pointer">
+              Descartar
+            </button>
+            <button type="button" onClick={() => void saveAll()} disabled={saving} className="rounded-full bg-white text-[#141414] px-4 py-2 cursor-pointer">
+              {saving ? "Guardando…" : "Guardar"}
+            </button>
+          </div>
+        ) : null}
 
         {current.href && (
           <div className="flex justify-center mt-10">
