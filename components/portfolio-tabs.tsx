@@ -229,7 +229,7 @@ export default function PortfolioTabs({
               } else {
                 const target = photos[chooser.index];
                 const next = photos.map((photo) => (photo === target ? picked : photo));
-                update(next.filter((photo, position) => photo.pathname !== picked.pathname || next.indexOf(photo) === position));
+                update(next.filter((photo) => photo === picked || photo.pathname !== picked.pathname));
               }
               setChooser(null);
             }}
