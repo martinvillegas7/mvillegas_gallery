@@ -48,7 +48,7 @@ export default function ContactSection({ asPage = false, locale }: { asPage?: bo
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           access_key: WEB3FORMS_ACCESS_KEY,
-          subject: `Nuevo mensaje de ${name} desde tu web (${topic}${locale === "en" ? ", en inglés" : ""})`,
+          subject: `Nuevo mensaje de ${name} desde tu web (${topic}${{ es: "", en: ", en inglés", fr: ", en francés" }[locale]})`,
           from_name: "Web Martín Villegas",
           replyto: email,
           Nombre: name,

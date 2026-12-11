@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { getDictionary, path, SITE_URL, type Locale, type PageKey } from "@/lib/i18n";
+import { getDictionary, LOCALES, path, SITE_URL, type Locale, type PageKey } from "@/lib/i18n";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -20,7 +20,7 @@ export function rootMetadata(locale: Locale): Metadata {
       description: t.shareDescription,
       siteName: t.siteName,
       locale: t.ogLocale,
-      alternateLocale: locale === "es" ? ["en_US"] : ["es_CO"],
+      alternateLocale: LOCALES.filter((other) => other !== locale).map((other) => getDictionary(other).meta.ogLocale),
       type: "website",
       images: [image],
     },
@@ -33,7 +33,7 @@ export function rootMetadata(locale: Locale): Metadata {
   };
 }
 
-// Título, descripción y enlaces al otro idioma de una página.
+// Título, descripción y enlaces a los otros idiomas de una página.
 export function pageMetadata(
   locale: Locale,
   page: PageKey,
@@ -47,7 +47,7 @@ export function pageMetadata(
     ...(description ? { description } : {}),
     alternates: {
       canonical: url,
-      languages: { es: path("es", page), en: path("en", page), "x-default": path("es", page) },
+      languages: { es: path("es", page), en: path("en", page), fr: path("fr", page), "x-default": path("es", page) },
     },
     openGraph: {
       title: title ?? t.shareTitle,

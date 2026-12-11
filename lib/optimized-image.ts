@@ -24,5 +24,5 @@ export function photoAlt(photo: { src: string; alt?: string }, locale: Locale, f
   if (described) return described;
   const alt = (photo.alt ?? "").trim();
   const looksLikeFilename = /^(\d{8}\s*)?_?dsc\s?\d+/i.test(alt) || /^[0-9a-f]{6,}/i.test(alt);
-  return !alt || looksLikeFilename || locale === "en" ? fallback : alt;
+  return !alt || looksLikeFilename || locale !== "es" ? fallback : alt;
 }
