@@ -5,6 +5,8 @@ import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import ScrollReveal from "@/components/scroll-reveal";
 import Masonry from "@/components/masonry";
 import { optimizedSrc, optimizedSrcSet, photoAlt } from "@/lib/optimized-image";
+import { useLocale } from "@/components/use-locale";
+import { getDictionary } from "@/lib/i18n";
 import {
   photoHasTag,
   uniquePhotoTags,
@@ -29,12 +31,16 @@ interface CategoryGalleryProps {
   loading?: boolean;
 }
 
+const ALL = "__all__";
+
 const CategoryGallery = ({
   title,
   description,
   photos,
   loading = false,
 }: CategoryGalleryProps) => {
+  const locale = useLocale();
+  const t = getDictionary(locale).gallery;
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
 
@@ -100,7 +106,7 @@ const CategoryGallery = ({
     };
   }, [selectedIndex, closeLightbox, goToPrevious, goToNext]);
 
-  const filters = ["Todos", ...availableTags];
+  const filters = [ALL, ...availableTags];
 
   return (
     <section className="w-full pt-28 md:pt-36 pb-20 md:pb-32 px-4 sm:px-6 lg:px-14 min-h-screen">
@@ -118,10 +124,10 @@ const CategoryGallery = ({
             {!loading && availableTags.length > 0 ? (
               <div
                 className="flex flex-wrap gap-2"
-                aria-label="Filtrar fotografías"
+                aria-label={t.filter}
               >
                 {filters.map((label) => {
-                  const value = label === "Todos" ? null : label;
+                  const value = label === ALL ? null : label;
                   const isActive = activeTag === value;
                   return (
                     <button
@@ -135,7 +141,7 @@ const CategoryGallery = ({
                           : "border-border text-muted-foreground hover:text-foreground hover:border-foreground"
                       }`}
                     >
-                      {label}
+                      {label === ALL ? t.all : t.tags[label] ?? label}
                     </button>
                   );
                 })}
@@ -146,7 +152,7 @@ const CategoryGallery = ({
 
         {loading ? (
           <div className="text-center py-20">
-            <p className="text-muted-foreground text-lg">Cargando imágenes...</p>
+            <p className="text-muted-foreground text-lg">{t.loading}</p>
           </div>
         ) : photos.length > 0 ? (
           visiblePhotos.length > 0 ? (
@@ -164,7 +170,7 @@ const CategoryGallery = ({
                     src={optimizedSrc(photo.src, 1080)}
                     srcSet={optimizedSrcSet(photo.src)}
                     sizes="(min-width: 1024px) 33vw, 50vw"
-                    alt={photoAlt(photo.alt, `${title}, foto ${index + 1}`)}
+                    alt={photoAlt(photo, locale, getDictionary(locale).portfolio.photo(title, index + 1))}
                     className="w-full h-auto block rounded-2xl transition-opacity duration-500 group-hover:opacity-90"
                     loading="lazy"
                   />
@@ -174,14 +180,14 @@ const CategoryGallery = ({
           ) : (
             <div className="text-center py-20">
               <p className="text-muted-foreground text-lg">
-                No hay fotografías con esta etiqueta.
+                {t.emptyFilter}
               </p>
             </div>
           )
         ) : (
           <div className="text-center py-20">
             <p className="text-muted-foreground text-lg">
-              Próximamente agregaremos más fotografías en esta categoría.
+              {t.empty}
             </p>
           </div>
         )}
@@ -193,12 +199,12 @@ const CategoryGallery = ({
           onClick={closeLightbox}
           role="dialog"
           aria-modal="true"
-          aria-label="Visor de fotografías"
+          aria-label={t.viewer}
         >
           <button
             onClick={closeLightbox}
             className="fixed top-6 right-6 md:top-8 md:right-8 text-white/80 hover:text-white transition-colors cursor-pointer z-[101]"
-            aria-label="Cerrar"
+            aria-label={t.close}
           >
             <X size={32} strokeWidth={1.5} />
           </button>
@@ -211,7 +217,7 @@ const CategoryGallery = ({
                   goToPrevious();
                 }}
                 className="fixed left-4 md:left-8 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors cursor-pointer z-[101] p-2"
-                aria-label="Foto anterior"
+                aria-label={t.prev}
               >
                 <ChevronLeft size={48} strokeWidth={1} />
               </button>
@@ -221,7 +227,7 @@ const CategoryGallery = ({
                   goToNext();
                 }}
                 className="fixed right-4 md:right-8 top-1/2 -translate-y-1/2 text-white/60 hover:text-white transition-colors cursor-pointer z-[101] p-2"
-                aria-label="Foto siguiente"
+                aria-label={t.next}
               >
                 <ChevronRight size={48} strokeWidth={1} />
               </button>
@@ -234,7 +240,7 @@ const CategoryGallery = ({
           >
             <img
               src={optimizedSrc(selectedPhoto.src, 1920)}
-              alt={photoAlt(selectedPhoto.alt, title)}
+              alt={photoAlt(selectedPhoto, locale, title)}
               className="max-h-[88vh] max-w-full object-contain select-none"
               draggable={false}
             />

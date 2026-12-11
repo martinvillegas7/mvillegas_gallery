@@ -14,7 +14,10 @@ const nextConfig: NextConfig = {
     ],
   },
   async redirects() {
-    return [{ source: "/deporte", destination: "/", permanent: false }];
+    return [
+      { source: "/deporte", destination: "/", permanent: false },
+      { source: "/prints", destination: "/impresiones", permanent: true },
+    ];
   },
   outputFileTracingExcludes: {
     "*": [

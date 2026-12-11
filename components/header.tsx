@@ -6,16 +6,46 @@ import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import { BUTTON_DARK } from "@/components/whatsapp-button";
+import { getDictionary, homeSection, localeFromPath, path, translatePath, type Locale } from "@/lib/i18n";
 
-const navItems = [
-  { label: "Servicios", href: "/#servicios" },
-  { label: "Portafolio", href: "/#portafolio" },
-  { label: "Sobre mí", href: "/#about" },
-];
+function LanguageSwitch({ pathname, className = "" }: { pathname: string; className?: string }) {
+  const current = localeFromPath(pathname);
+  const label = getDictionary(current).nav.language;
+  return (
+    <div className={`flex items-center gap-1 text-[13px] tracking-[0.14em] ${className}`} aria-label={label} role="group">
+      {(["es", "en"] as Locale[]).map((locale, index) => (
+        <span key={locale} className="flex items-center gap-1">
+          {index > 0 && <span className="text-foreground/30" aria-hidden="true">·</span>}
+          {locale === current ? (
+            <span className="text-foreground font-medium" aria-current="true">{locale.toUpperCase()}</span>
+          ) : (
+            <a
+              href={translatePath(pathname, locale)}
+              hrefLang={locale}
+              lang={locale}
+              className="text-foreground/55 hover:text-foreground transition-colors"
+            >
+              {locale.toUpperCase()}
+            </a>
+          )}
+        </span>
+      ))}
+    </div>
+  );
+}
 
 const Header = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const pathname = usePathname();
+  const pathname = usePathname() ?? "/";
+  const locale = localeFromPath(pathname);
+  const t = getDictionary(locale).nav;
+
+  const navItems = [
+    { label: t.services, href: homeSection(locale, "servicios") },
+    { label: t.portfolio, href: homeSection(locale, "portafolio") },
+    { label: t.prints, href: path(locale, "impresiones") },
+    { label: t.about, href: homeSection(locale, "about") },
+  ];
 
   return (
     <header className="fixed top-0 left-0 right-0 z-50 bg-background/95 backdrop-blur-sm border-b border-border/60">
@@ -35,19 +65,23 @@ const Header = () => {
                 {item.label}
               </Link>
             ))}
+            <LanguageSwitch pathname={pathname} />
             <Link href="#contacto" className={`${BUTTON_DARK} !py-2.5 !px-5`}>
-              Contacto
+              {t.contact}
             </Link>
           </nav>
 
-          <button
-            className="lg:hidden text-foreground cursor-pointer p-2 -mr-2"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            aria-label={mobileMenuOpen ? "Cerrar menú" : "Abrir menú"}
-            aria-expanded={mobileMenuOpen}
-          >
-            {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
+          <div className="lg:hidden flex items-center gap-4">
+            <LanguageSwitch pathname={pathname} />
+            <button
+              className="text-foreground cursor-pointer p-2 -mr-2"
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              aria-label={mobileMenuOpen ? t.closeMenu : t.openMenu}
+              aria-expanded={mobileMenuOpen}
+            >
+              {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
+            </button>
+          </div>
         </div>
 
         {mobileMenuOpen && (
@@ -63,7 +97,7 @@ const Header = () => {
               </Link>
             ))}
             <Link href="#contacto" onClick={() => setMobileMenuOpen(false)} className={`${BUTTON_DARK} w-full mt-3`}>
-              Contacto
+              {t.contact}
             </Link>
           </nav>
         )}

@@ -1,59 +1,30 @@
-import Link from "next/link";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { listCategoryImages } from "@/lib/images";
 import { getSiteContent } from "@/lib/site-content";
 import { instagramProfileUrl } from "@/lib/site-content-types";
 import { focalPointStyle } from "@/lib/gallery-types";
-import { BUTTON_DARK, BUTTON_LIGHT } from "@/components/whatsapp-button";
+import { BUTTON_DARK, BUTTON_LIGHT, WhatsappIcon } from "@/components/whatsapp-button";
 import { optimizedSrc, optimizedSrcSet, photoAlt } from "@/lib/optimized-image";
+import { whatsappHref } from "@/lib/contact-links";
+import { getDictionary, type Locale } from "@/lib/i18n";
 
-export const revalidate = 300;
-
-export const metadata = {
-  title: "Prints · Martín Villegas",
-  description:
-    "Impresiones firmadas de fotos de naturaleza y viajes de Martín Villegas. Envíos en Colombia y Europa.",
-};
-
-const STEPS = [
-  {
-    title: "Elige la foto",
-    text: "Cualquiera de las galerías. Guarda el enlace o haz una captura.",
-  },
-  {
-    title: "Escríbeme",
-    text: "Dime la foto, el tamaño aproximado y la ciudad de envío.",
-  },
-  {
-    title: "La imprimo y te la envío",
-    text: "Te mando precio y tiempo de entrega. Cada print va firmado.",
-  },
-];
-
-export default async function PrintsPage() {
-  const [content, nature] = await Promise.all([
-    getSiteContent(),
-    listCategoryImages("naturaleza"),
-  ]);
+export default async function PrintsPage({ locale }: { locale: Locale }) {
+  const t = getDictionary(locale).prints;
+  const [content, nature] = await Promise.all([getSiteContent(), listCategoryImages("naturaleza")]);
   const photo = nature.find((image) => image.isHero) ?? nature[0] ?? null;
 
   return (
     <main className="w-full overflow-hidden">
       <Header />
-      <section className="w-full pt-28 md:pt-36 pb-24 md:pb-32 px-4 sm:px-6 lg:px-14">
+      <section className="w-full pt-28 md:pt-36 px-4 sm:px-6 lg:px-14">
         <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
           <div>
-            <p className="text-xs tracking-[0.24em] uppercase text-muted-foreground mb-5">Prints</p>
-            <h1 className="font-serif font-normal text-5xl md:text-[64px] leading-[1.05] mb-6">
-              Lleva una foto a tu pared.
-            </h1>
-            <p className="text-muted-foreground text-lg leading-relaxed mb-12 max-w-lg">
-              Todas las fotos de la web se pueden pedir impresas y firmadas. Envíos en
-              Colombia y Europa.
-            </p>
+            <p className="text-xs tracking-[0.24em] uppercase text-muted-foreground mb-5">{t.eyebrow}</p>
+            <h1 className="font-serif font-normal text-5xl md:text-[64px] leading-[1.05] mb-6">{t.title}</h1>
+            <p className="text-muted-foreground text-lg leading-relaxed mb-12 max-w-lg">{t.intro}</p>
             <ol className="space-y-8 mb-12">
-              {STEPS.map((step, index) => (
+              {t.steps.map((step, index) => (
                 <li key={step.title} className="flex gap-5">
                   <span className="font-serif text-3xl leading-none w-6 shrink-0">{index + 1}</span>
                   <div>
@@ -64,19 +35,16 @@ export default async function PrintsPage() {
               ))}
             </ol>
             <div className="flex flex-wrap gap-3">
-              <Link
-                href="#contacto"
-                className={BUTTON_DARK}
-              >
-                Pedir un print
-              </Link>
+              <a href={whatsappHref(t.whatsappMessage)} target="_blank" rel="noopener noreferrer" className={BUTTON_DARK}>
+                <WhatsappIcon /> {t.order}
+              </a>
               <a
                 href={instagramProfileUrl(content.contact.instagram)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={BUTTON_LIGHT}
               >
-                Escríbeme por Instagram
+                {t.instagram}
               </a>
             </div>
           </div>
@@ -86,7 +54,7 @@ export default async function PrintsPage() {
                 src={optimizedSrc(photo.src, 1080)}
                 srcSet={optimizedSrcSet(photo.src)}
                 sizes="(min-width: 1024px) 50vw, 100vw"
-                alt={photoAlt(photo.alt, "Foto de naturaleza disponible como print")}
+                alt={photoAlt(photo, locale, t.photoAlt)}
                 className="absolute inset-0 w-full h-full object-cover"
                 style={focalPointStyle(photo.focalPoint)}
               />
@@ -94,7 +62,7 @@ export default async function PrintsPage() {
           </div>
         </div>
       </section>
-      <Footer />
+      <Footer locale={locale} />
     </main>
   );
 }

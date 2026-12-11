@@ -8,6 +8,8 @@ import { BUTTON_LIGHT } from "@/components/whatsapp-button";
 import ScrollReveal from "@/components/scroll-reveal";
 import type { GalleryImage } from "@/lib/gallery-types";
 import { optimizedSrc, optimizedSrcSet, photoAlt } from "@/lib/optimized-image";
+import { useLocale } from "@/components/use-locale";
+import { getDictionary } from "@/lib/i18n";
 
 export type PortfolioTab = {
   key: string;
@@ -23,6 +25,8 @@ export function PortfolioTabsFromUrl({ tabs }: { tabs: PortfolioTab[] }) {
 }
 
 export default function PortfolioTabs({ tabs, requested = null }: { tabs: PortfolioTab[]; requested?: string | null }) {
+  const locale = useLocale();
+  const t = getDictionary(locale).portfolio;
   const [active, setActive] = useState(tabs[0]?.key ?? "");
   useEffect(() => {
     if (requested && tabs.some((tab) => tab.key === requested)) setActive(requested);
@@ -36,9 +40,9 @@ export default function PortfolioTabs({ tabs, requested = null }: { tabs: Portfo
         <ScrollReveal>
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">
             <h2 className="font-serif text-4xl md:text-[56px] leading-none">
-              Portafolio <em className="italic">editorial</em>
+              {t.titleStart} <em className="italic">{t.titleEm}</em>
             </h2>
-            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filtrar portafolio">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label={t.filter}>
               {tabs.map((tab) => (
                 <button
                   key={tab.key}
@@ -69,7 +73,7 @@ export default function PortfolioTabs({ tabs, requested = null }: { tabs: Portfo
               src={optimizedSrc(photo.src, 1080)}
               srcSet={optimizedSrcSet(photo.src)}
               sizes="(min-width: 1024px) 33vw, 50vw"
-              alt={photoAlt(photo.alt, `${current.label}, foto ${index + 1}`)}
+              alt={photoAlt(photo, locale, t.photo(current.label, index + 1))}
               className="w-full h-auto block rounded-2xl"
               loading="lazy"
             />
@@ -82,7 +86,7 @@ export default function PortfolioTabs({ tabs, requested = null }: { tabs: Portfo
               href={current.href}
               className={BUTTON_LIGHT}
             >
-              Ver toda la galería de {current.label.toLowerCase()}
+              {t.seeAll(current.label)}
             </Link>
           </div>
         )}

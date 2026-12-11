@@ -1,21 +1,29 @@
 import type { MetadataRoute } from "next";
+import { ROUTES, SITE_URL, type PageKey } from "@/lib/i18n";
 
-const SITE_URL = "https://mvillegas-gallery.vercel.app";
+const PRIORITY: Record<PageKey, number> = {
+  home: 1,
+  eventos: 0.8,
+  retratos: 0.8,
+  naturaleza: 0.8,
+  viajes: 0.8,
+  impresiones: 0.7,
+  contacto: 0.6,
+};
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = [
-    { path: "", priority: 1 },
-    { path: "/eventos", priority: 0.8 },
-    { path: "/retratos", priority: 0.8 },
-    { path: "/naturaleza", priority: 0.8 },
-    { path: "/viajes", priority: 0.8 },
-    { path: "/prints", priority: 0.6 },
-    { path: "/contacto", priority: 0.6 },
-  ];
-  return pages.map(({ path, priority }) => ({
-    url: `${SITE_URL}${path}`,
-    lastModified: new Date(),
-    changeFrequency: "monthly",
-    priority,
-  }));
+  return (Object.keys(ROUTES) as PageKey[]).flatMap((page) =>
+    (["es", "en"] as const).map((locale) => ({
+      url: `${SITE_URL}${ROUTES[page][locale] === "/" ? "" : ROUTES[page][locale]}`,
+      lastModified: new Date(),
+      changeFrequency: "monthly" as const,
+      priority: locale === "es" ? PRIORITY[page] : PRIORITY[page] - 0.1,
+      alternates: {
+        languages: {
+          es: `${SITE_URL}${ROUTES[page].es === "/" ? "" : ROUTES[page].es}`,
+          en: `${SITE_URL}${ROUTES[page].en}`,
+        },
+      },
+    })),
+  );
 }

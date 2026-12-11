@@ -5,15 +5,16 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import WhatsappButton, { BUTTON_DARK, BUTTON_LIGHT } from "@/components/whatsapp-button";
 import { WEB3FORMS_ACCESS_KEY, whatsappHref } from "@/lib/contact-links";
-
-const TOPICS = ["Evento", "Retrato", "Mascotas", "Naturaleza y viajes", "Prints", "Otro"];
+import { getDictionary, type Locale } from "@/lib/i18n";
 
 const FIELD =
   "w-full px-4 py-3 bg-white border border-border rounded-xl text-foreground placeholder:text-muted-foreground/70 focus:outline-none focus:border-foreground/50 focus:ring-4 focus:ring-foreground/5 transition";
 
 type Status = "idle" | "sending" | "sent" | "whatsapp" | "error";
 
-export default function ContactSection({ asPage = false }: { asPage?: boolean }) {
+export default function ContactSection({ asPage = false, locale }: { asPage?: boolean; locale: Locale }) {
+  const t = getDictionary(locale).contact;
+  const TOPICS = t.topics;
   const [status, setStatus] = useState<Status>("idle");
   const [topic, setTopic] = useState(TOPICS[0]);
 
@@ -30,7 +31,11 @@ export default function ContactSection({ asPage = false }: { asPage?: boolean })
 
     if (!WEB3FORMS_ACCESS_KEY) {
       // Sin clave del formulario todavía: el mensaje sale por WhatsApp.
-      const text = `Hola Martín, soy ${name}. ${topic}: ${message}${email ? `\nCorreo: ${email}` : ""}`;
+      const text = [
+        `${t.waGreeting(name)} ${topic}: ${message}`,
+        email ? `${t.waEmail}: ${email}` : "",
+        phone ? `${t.waPhone}: ${phone}` : "",
+      ].filter(Boolean).join("\n");
       window.open(whatsappHref(text), "_blank", "noopener,noreferrer");
       setStatus("whatsapp");
       return;
@@ -43,7 +48,7 @@ export default function ContactSection({ asPage = false }: { asPage?: boolean })
         headers: { "Content-Type": "application/json", Accept: "application/json" },
         body: JSON.stringify({
           access_key: WEB3FORMS_ACCESS_KEY,
-          subject: `Nuevo mensaje de ${name} desde tu web (${topic})`,
+          subject: `Nuevo mensaje de ${name} desde tu web (${topic}${locale === "en" ? ", en inglés" : ""})`,
           from_name: "Web Martín Villegas",
           replyto: email,
           Nombre: name,
@@ -72,15 +77,15 @@ export default function ContactSection({ asPage = false }: { asPage?: boolean })
     >
       <div className="max-w-[1440px] mx-auto bg-secondary rounded-3xl p-5 sm:p-10 md:p-14 lg:p-16 grid grid-cols-1 lg:grid-cols-[5fr_6fr] gap-10 lg:gap-16">
         <div className="flex flex-col justify-center">
-          <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground mb-5">Contacto</p>
+          <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground mb-5">{t.eyebrow}</p>
           <Heading className="font-serif text-4xl md:text-6xl leading-[1.02] mb-5">
-            ¿Tienes una <em className="italic">fecha</em> en mente?
+            {t.titleStart} <em className="italic">{t.titleEm}</em> {t.titleEnd}
           </Heading>
           <p className="text-muted-foreground text-lg leading-relaxed max-w-md mb-8">
-            Escríbeme, cuadramos fecha y recibes tus fotos en una galería privada.
+            {t.line}
           </p>
           <div>
-            <WhatsappButton />
+            <WhatsappButton label={t.whatsapp} message={getDictionary(locale).whatsappDefault} />
           </div>
         </div>
 
@@ -90,34 +95,34 @@ export default function ContactSection({ asPage = false }: { asPage?: boolean })
               <span className="w-14 h-14 rounded-full bg-whatsapp text-white flex items-center justify-center mb-5 shadow-[0_6px_20px_-8px_rgba(31,122,77,0.7)]">
                 <Check size={26} />
               </span>
-              <p className="font-serif text-3xl mb-2">¡Mensaje enviado!</p>
-              <p className="text-muted-foreground mb-8">Gracias por escribir. Te respondo pronto a tu correo.</p>
+              <p className="font-serif text-3xl mb-2">{t.sentTitle}</p>
+              <p className="text-muted-foreground mb-8">{t.sentText}</p>
               <button type="button" onClick={() => setStatus("idle")} className={`${BUTTON_LIGHT} cursor-pointer`}>
-                Enviar otro mensaje
+                {t.sendAnother}
               </button>
             </div>
           ) : (
             <form onSubmit={handleSubmit} className="space-y-5">
-              <p className="font-serif text-2xl">O déjame un mensaje</p>
+              <p className="font-serif text-2xl">{t.formTitle}</p>
               <input type="checkbox" name="botcheck" className="hidden" tabIndex={-1} autoComplete="off" />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="cf-name" className="block text-sm mb-1.5">Nombre</label>
-                  <input id="cf-name" name="name" required autoComplete="name" className={FIELD} placeholder="Tu nombre" />
+                  <label htmlFor="cf-name" className="block text-sm mb-1.5">{t.name}</label>
+                  <input id="cf-name" name="name" required autoComplete="name" className={FIELD} placeholder={t.namePh} />
                 </div>
                 <div>
-                  <label htmlFor="cf-email" className="block text-sm mb-1.5">Correo</label>
-                  <input id="cf-email" name="email" type="email" required autoComplete="email" className={FIELD} placeholder="tu@correo.com" />
+                  <label htmlFor="cf-email" className="block text-sm mb-1.5">{t.email}</label>
+                  <input id="cf-email" name="email" type="email" required autoComplete="email" className={FIELD} placeholder={t.emailPh} />
                 </div>
               </div>
               <div>
                 <label htmlFor="cf-phone" className="block text-sm mb-1.5">
-                  WhatsApp <span className="text-muted-foreground">(opcional)</span>
+                  {t.phone} <span className="text-muted-foreground">{t.optional}</span>
                 </label>
-                <input id="cf-phone" name="phone" type="tel" autoComplete="tel" className={FIELD} placeholder="+57 300 000 0000" />
+                <input id="cf-phone" name="phone" type="tel" autoComplete="tel" className={FIELD} placeholder={t.phonePh} />
               </div>
               <fieldset>
-                <legend className="block text-sm mb-2">¿Sobre qué es?</legend>
+                <legend className="block text-sm mb-2">{t.topic}</legend>
                 <div className="flex flex-wrap gap-2">
                   {TOPICS.map((item) => (
                     <button
@@ -137,28 +142,28 @@ export default function ContactSection({ asPage = false }: { asPage?: boolean })
                 </div>
               </fieldset>
               <div>
-                <label htmlFor="cf-message" className="block text-sm mb-1.5">Mensaje</label>
+                <label htmlFor="cf-message" className="block text-sm mb-1.5">{t.message}</label>
                 <textarea
                   id="cf-message"
                   name="message"
                   required
                   rows={4}
                   className={`${FIELD} resize-none`}
-                  placeholder="Fecha, lugar y lo que tienes en mente"
+                  placeholder={t.messagePh}
                 />
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                 <button type="submit" disabled={status === "sending"} className={`${BUTTON_DARK} cursor-pointer disabled:opacity-60 disabled:hover:translate-y-0`}>
-                  {status === "sending" ? "Enviando…" : "Enviar mensaje"}
+                  {status === "sending" ? t.sending : t.send}
                 </button>
                 {status === "error" && (
                   <p className="text-sm text-[#9b2c2c]" role="alert">
-                    No se pudo enviar. Inténtalo de nuevo o escríbeme por WhatsApp.
+                    {t.error}
                   </p>
                 )}
                 {status === "whatsapp" && (
                   <p className="text-sm text-muted-foreground" role="status">
-                    Te abrimos WhatsApp con tu mensaje listo para enviar.
+                    {t.openedWhatsapp}
                   </p>
                 )}
               </div>

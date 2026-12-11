@@ -1,17 +1,20 @@
 import { WhatsappIcon } from "@/components/whatsapp-button";
 import { whatsappHref } from "@/lib/contact-links";
 
-export default function WhatsappFloat() {
+// Botón flotante de WhatsApp. En celular es más pequeño y queda separado del
+// borde para no tapar las fotos.
+export default function WhatsappFloat({ label, message }: { label: string; message: string }) {
   return (
     <a
-      href={whatsappHref()}
+      href={whatsappHref(message)}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Escríbeme por WhatsApp"
-      className="group fixed z-40 right-4 md:right-6 bottom-[calc(1rem+env(safe-area-inset-bottom))] md:bottom-6 flex items-center gap-2 h-14 pl-4 pr-4 rounded-full bg-whatsapp text-white shadow-[0_10px_30px_-8px_rgba(31,122,77,0.65)] hover:-translate-y-0.5 transition-all duration-300"
+      aria-label={label}
+      title={label}
+      className="fixed z-40 right-5 bottom-[calc(1.25rem+env(safe-area-inset-bottom))] md:right-6 md:bottom-6 flex items-center justify-center w-12 h-12 md:w-14 md:h-14 rounded-full bg-whatsapp/95 text-white shadow-[0_8px_24px_-8px_rgba(31,122,77,0.65)] ring-4 ring-background/60 hover:-translate-y-0.5 transition-all duration-300"
     >
-      <WhatsappIcon size={26} />
-      <span className="hidden md:group-hover:inline text-sm font-medium pr-1">Escríbeme</span>
+      <span className="md:hidden"><WhatsappIcon size={22} /></span>
+      <span className="hidden md:inline"><WhatsappIcon size={26} /></span>
     </a>
   );
 }

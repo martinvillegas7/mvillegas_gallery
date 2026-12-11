@@ -3,7 +3,8 @@ import { Instagram, Mail } from "lucide-react";
 import ContactSection from "@/components/contact-section";
 import WhatsappFloat from "@/components/whatsapp-float";
 import { WhatsappIcon } from "@/components/whatsapp-button";
-import { GALLERY_CATEGORIES, GALLERY_CATEGORY_LABELS } from "@/lib/categories";
+import { GALLERY_CATEGORIES } from "@/lib/categories";
+import { getDictionary, path, type Locale } from "@/lib/i18n";
 import { WHATSAPP_NUMBER, whatsappHref } from "@/lib/contact-links";
 import { getSiteContent, instagramProfileUrl } from "@/lib/site-content";
 
@@ -16,9 +17,11 @@ function formatPhone(number: string) {
 type FooterProps = {
   // En /contacto el formulario es el contenido principal de la página.
   contactAsPage?: boolean;
+  locale: Locale;
 };
 
-export default async function Footer({ contactAsPage = false }: FooterProps) {
+export default async function Footer({ contactAsPage = false, locale }: FooterProps) {
+  const t = getDictionary(locale);
   const content = await getSiteContent();
   const instagram = content.contact.instagram.replace(/^@/, "");
   const email = content.contact.email;
@@ -27,7 +30,7 @@ export default async function Footer({ contactAsPage = false }: FooterProps) {
     WHATSAPP_NUMBER && {
       icon: <WhatsappIcon size={18} />,
       label: formatPhone(WHATSAPP_NUMBER),
-      href: whatsappHref(),
+      href: whatsappHref(t.whatsappDefault),
       external: true,
     },
     instagram && {
@@ -46,23 +49,23 @@ export default async function Footer({ contactAsPage = false }: FooterProps) {
 
   const explore = [
     ...GALLERY_CATEGORIES.map((category) => ({
-      label: category === "viajes" ? "Viajes" : GALLERY_CATEGORY_LABELS[category],
-      href: `/${category}`,
+      label: t.categories[category],
+      href: path(locale, category),
     })),
-    { label: "Prints", href: "/prints" },
+    { label: t.nav.prints, href: path(locale, "impresiones") },
   ];
 
   return (
     <>
-      <ContactSection asPage={contactAsPage} />
+      <ContactSection asPage={contactAsPage} locale={locale} />
       <footer className="w-full px-4 sm:px-6 lg:px-14 pt-20 md:pt-28 pb-28">
         <div className="max-w-[1440px] mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1.2fr] gap-12 md:gap-10 pb-12 border-b border-border">
             <div>
-              <Link href="/" className="inline-flex items-center gap-4 hover:opacity-75 transition-opacity">
+              <Link href={path(locale, "home")} className="inline-flex items-center gap-4 hover:opacity-75 transition-opacity">
                 <img
                   src="/logo-martin-villegas.png"
-                  alt="Martin Villegas, fotógrafo"
+                  alt={t.logoAlt}
                   width={400}
                   height={347}
                   loading="lazy"
@@ -75,12 +78,12 @@ export default async function Footer({ contactAsPage = false }: FooterProps) {
                 </span>
               </Link>
               <p className="mt-6 text-xs uppercase tracking-[0.28em] text-muted-foreground">
-                Fotógrafo · Medellín · París
+                {t.hero.eyebrow}
               </p>
             </div>
 
-            <nav aria-label="Galerías">
-              <p className="font-serif text-xl mb-5">Galerías</p>
+            <nav aria-label={t.footer.galleries}>
+              <p className="font-serif text-xl mb-5">{t.footer.galleries}</p>
               <ul className="space-y-3">
                 {explore.map((item) => (
                   <li key={item.href}>
@@ -93,7 +96,7 @@ export default async function Footer({ contactAsPage = false }: FooterProps) {
             </nav>
 
             <div>
-              <p className="font-serif text-xl mb-5">Hablemos</p>
+              <p className="font-serif text-xl mb-5">{t.footer.talk}</p>
               <ul className="space-y-4">
                 {contactLinks.map((item) => (
                   <li key={item.href}>
@@ -115,11 +118,11 @@ export default async function Footer({ contactAsPage = false }: FooterProps) {
 
           <div className="pt-8 flex flex-col sm:flex-row justify-between gap-3 text-sm text-muted-foreground">
             <p>© {new Date().getFullYear()} Martín Villegas</p>
-            <p>Medellín, Colombia</p>
+            <p>{t.footer.place}</p>
           </div>
         </div>
       </footer>
-      <WhatsappFloat />
+      <WhatsappFloat label={t.footer.whatsappLabel} message={t.whatsappDefault} />
     </>
   );
 }

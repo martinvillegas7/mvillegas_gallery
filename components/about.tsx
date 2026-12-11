@@ -1,6 +1,8 @@
 "use client";
 
 import ScrollReveal from "@/components/scroll-reveal";
+import { useLocale } from "@/components/use-locale";
+import { getDictionary } from "@/lib/i18n";
 import { BUTTON_LIGHT } from "@/components/whatsapp-button";
 import {
   DEFAULT_SITE_CONTENT,
@@ -16,6 +18,7 @@ const About = ({
   text = DEFAULT_SITE_CONTENT.about.text,
   instagram = DEFAULT_SITE_CONTENT.contact.instagram,
 }: AboutProps) => {
+  const t = getDictionary(useLocale()).about;
   const paragraphs = text
     .split(/\n\s*\n/)
     .map((paragraph) => paragraph.trim())
@@ -31,7 +34,7 @@ const About = ({
           <ScrollReveal>
             <div>
               <h2 className="font-serif font-normal text-4xl md:text-5xl mb-8">
-                Sobre mí
+                {t.title}
               </h2>
               {paragraphs.map((paragraph, index) => (
                 <p
@@ -51,7 +54,7 @@ const About = ({
               <div className="relative overflow-hidden rounded-2xl aspect-[4/5] max-w-md mx-auto md:max-w-none">
                 <img
                   src="/autoretrato.jpg"
-                  alt="Martín Villegas, fotógrafo"
+                  alt={t.photoAlt}
                   width={1200}
                   height={1800}
                   loading="lazy"
@@ -71,7 +74,7 @@ const About = ({
               rel="noopener noreferrer"
               className={BUTTON_LIGHT}
             >
-              Ver mi Instagram
+              {t.instagram}
             </a>
           </div>
         </ScrollReveal>
