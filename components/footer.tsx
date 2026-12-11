@@ -3,15 +3,16 @@
 import Link from "next/link";
 import { Instagram } from "lucide-react";
 import { GALLERY_CATEGORIES, GALLERY_CATEGORY_LABELS } from "@/lib/categories";
+import WhatsappFloat from "@/components/whatsapp-float";
 
 const Footer = () => {
   return (
     <footer className="w-full px-4 sm:px-6 lg:px-14">
       <div className="max-w-[1440px] mx-auto border-t border-border py-10 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="text-center md:text-left">
-          <p className="font-serif font-medium text-xl">Martín Villegas</p>
+          <p className="font-serif text-xl">Martín Villegas</p>
           <p className="text-muted-foreground text-sm mt-1">
-            Naturaleza, personas y viajes
+            Fotógrafo en Medellín · eventos, retratos y mascotas
           </p>
         </div>
 
@@ -52,6 +53,7 @@ const Footer = () => {
           © {new Date().getFullYear()} Martín Villegas
         </p>
       </div>
+      <WhatsappFloat />
     </footer>
   );
 };
