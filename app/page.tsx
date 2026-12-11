@@ -9,6 +9,7 @@ import FinalCta from "@/components/final-cta";
 import Footer from "@/components/footer";
 import { GALLERY_CATEGORY_LABELS } from "@/lib/categories";
 import { listAllCategoryImages } from "@/lib/images";
+import { withSizes } from "@/lib/image-size";
 import { getSiteContent } from "@/lib/site-content";
 import { pickPhoto } from "@/lib/pick-photo";
 import type { GalleryImage } from "@/lib/gallery-types";
@@ -66,6 +67,7 @@ export default async function Home() {
     href: `/${category}`,
     photos: galleries[category].slice(0, PORTFOLIO_PER_TAB),
   }));
+  await Promise.all(tabs.map(async (tab) => { tab.photos = await withSizes(tab.photos); }));
   const all: GalleryImage[] = [];
   for (let i = 0; all.length < 12 && i < PORTFOLIO_PER_TAB; i += 1) {
     for (const tab of tabs) {

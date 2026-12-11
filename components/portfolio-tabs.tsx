@@ -53,6 +53,7 @@ export default function PortfolioTabs({ tabs }: { tabs: PortfolioTab[] }) {
           key={current.key}
           items={current.photos}
           getKey={(photo) => photo.src}
+          getRatio={(photo) => (photo.width && photo.height ? photo.height / photo.width : undefined)}
           renderItem={(photo, index) => (
             <img
               src={optimizedSrc(photo.src, 1080)}

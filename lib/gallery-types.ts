@@ -23,6 +23,9 @@ export type GalleryImage = {
   homeIndex: number | null;
   focalPoint: FocalPoint;
   tags: string[];
+  // Medidas reales de la foto (solo en las páginas públicas, para el mosaico).
+  width?: number;
+  height?: number;
 };
 
 export type CategoryLayout = {

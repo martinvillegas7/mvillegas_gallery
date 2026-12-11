@@ -18,6 +18,8 @@ interface Photo {
   alt: string;
   focalPoint?: FocalPoint;
   tags?: string[];
+  width?: number;
+  height?: number;
 }
 
 interface CategoryGalleryProps {
@@ -151,6 +153,7 @@ const CategoryGallery = ({
             <Masonry
               items={visiblePhotos}
               getKey={(photo) => photo.src}
+              getRatio={(photo) => (photo.width && photo.height ? photo.height / photo.width : undefined)}
               renderItem={(photo, index) => (
                 <button
                   onClick={() => setSelectedIndex(index)}
