@@ -10,7 +10,6 @@ import { BUTTON_DARK } from "@/components/whatsapp-button";
 const navItems = [
   { label: "Servicios", href: "/#servicios" },
   { label: "Portafolio", href: "/#portafolio" },
-  { label: "Cómo trabajo", href: "/#como-trabajo" },
   { label: "Sobre mí", href: "/#about" },
 ];
 
@@ -36,7 +35,7 @@ const Header = () => {
                 {item.label}
               </Link>
             ))}
-            <Link href="/contacto" className={`${BUTTON_DARK} !py-2.5 !px-5`}>
+            <Link href="#contacto" className={`${BUTTON_DARK} !py-2.5 !px-5`}>
               Contacto
             </Link>
           </nav>
@@ -63,7 +62,7 @@ const Header = () => {
                 {item.label}
               </Link>
             ))}
-            <Link href="/contacto" onClick={() => setMobileMenuOpen(false)} className={`${BUTTON_DARK} w-full mt-3`}>
+            <Link href="#contacto" onClick={() => setMobileMenuOpen(false)} className={`${BUTTON_DARK} w-full mt-3`}>
               Contacto
             </Link>
           </nav>

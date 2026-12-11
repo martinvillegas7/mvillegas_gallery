@@ -14,7 +14,7 @@ const Hero = ({ main, side }: HeroProps) => {
       <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-[5fr_7fr] gap-10 lg:gap-14 items-center">
         <div>
           <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground mb-6">
-            Medellín · París · Fotografía
+            Fotógrafo · Medellín · París
           </p>
           <h1 className="font-serif text-[42px] sm:text-6xl xl:text-[76px] leading-[1.02] mb-6 text-balance">
             Fotógrafo de eventos, retratos y <em className="italic">mascotas</em> en Medellín.
@@ -23,15 +23,12 @@ const Hero = ({ main, side }: HeroProps) => {
             Fotos naturales y con estilo que cuentan tu evento o tu historia. Entrega rápida en
             galería privada, lista para compartir.
           </p>
-          <div className="flex flex-wrap gap-3 mb-10">
+          <div className="flex flex-wrap gap-3">
             <Link href="#portafolio" className={BUTTON_DARK}>
               Ver portafolio
             </Link>
             <WhatsappButton label="Escríbeme" variant="light" />
           </div>
-          <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground border-t border-border pt-5">
-            Street style en Paris Fashion Week · Fauna en Uganda y Tanzania
-          </p>
         </div>
 
         <div className="grid grid-cols-[2fr_1fr] gap-3 md:gap-4 h-[460px] sm:h-[560px] lg:h-[min(680px,calc(100dvh-9rem))]">

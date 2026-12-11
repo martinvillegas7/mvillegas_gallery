@@ -26,7 +26,7 @@ const STEPS = [
     text: "Dime la foto, el tamaño aproximado y la ciudad de envío.",
   },
   {
-    title: "Te cotizo y la imprimo",
+    title: "La imprimo y te la envío",
     text: "Te mando precio y tiempo de entrega. Cada print va firmado.",
   },
 ];
@@ -65,7 +65,7 @@ export default async function PrintsPage() {
             </ol>
             <div className="flex flex-wrap gap-3">
               <Link
-                href="/contacto"
+                href="#contacto"
                 className={BUTTON_DARK}
               >
                 Pedir un print

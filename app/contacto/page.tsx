@@ -1,24 +1,19 @@
+import type { Metadata } from "next";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
-import Contact from "@/components/contact";
-import { getSiteContent } from "@/lib/site-content";
 
 export const revalidate = 300;
 
-export default async function ContactoPage() {
-  const content = await getSiteContent();
+export const metadata: Metadata = {
+  title: "Contacto · Martín Villegas",
+  description: "Escríbeme por WhatsApp o déjame un mensaje para cuadrar tu sesión de fotos en Medellín.",
+};
 
+export default function ContactoPage() {
   return (
     <main className="w-full overflow-hidden">
       <Header />
-      <div className="pt-8 md:pt-12">
-        <Contact
-          email={content.contact.email}
-          instagram={content.contact.instagram}
-          extraSocials={content.contact.extraSocials}
-        />
-      </div>
-      <Footer />
+      <Footer contactAsPage />
     </main>
   );
 }

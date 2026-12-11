@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Masonry from "@/components/masonry";
 import { BUTTON_LIGHT } from "@/components/whatsapp-button";
@@ -15,8 +16,17 @@ export type PortfolioTab = {
   photos: GalleryImage[];
 };
 
-export default function PortfolioTabs({ tabs }: { tabs: PortfolioTab[] }) {
+// Lee ?portafolio=mascotas para abrir esa pestaña (p. ej. desde Servicios).
+export function PortfolioTabsFromUrl({ tabs }: { tabs: PortfolioTab[] }) {
+  const requested = useSearchParams().get("portafolio");
+  return <PortfolioTabs tabs={tabs} requested={requested} />;
+}
+
+export default function PortfolioTabs({ tabs, requested = null }: { tabs: PortfolioTab[]; requested?: string | null }) {
   const [active, setActive] = useState(tabs[0]?.key ?? "");
+  useEffect(() => {
+    if (requested && tabs.some((tab) => tab.key === requested)) setActive(requested);
+  }, [requested, tabs]);
   const current = tabs.find((tab) => tab.key === active) ?? tabs[0];
   if (!current) return null;
 

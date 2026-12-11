@@ -11,7 +11,11 @@ const PLACEHOLDERS = [
   { quote: "Aquí va lo que dice un cliente real sobre trabajar contigo.", name: "Nombre", context: "Mascotas" },
 ];
 
+// Sección escondida hasta tener opiniones reales: cambiar a true para mostrarla.
+const SHOW_TESTIMONIALS = false;
+
 export default function Testimonials() {
+  if (!SHOW_TESTIMONIALS) return null;
   const isPreview = process.env.VERCEL_ENV !== "production";
   const items = TESTIMONIALS.length > 0 ? TESTIMONIALS : isPreview ? PLACEHOLDERS : [];
   if (items.length === 0) return null;

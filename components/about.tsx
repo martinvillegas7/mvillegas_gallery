@@ -51,7 +51,11 @@ const About = ({
               <div className="relative overflow-hidden rounded-2xl aspect-[4/5] max-w-md mx-auto md:max-w-none">
                 <img
                   src="/autoretrato.jpg"
-                  alt="Martín Villegas - Fotógrafo"
+                  alt="Martín Villegas, fotógrafo"
+                  width={1200}
+                  height={1800}
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover"
                 />
               </div>
