@@ -10,6 +10,9 @@ import type { GalleryImage } from "@/lib/gallery-types";
 import { optimizedSrc, optimizedSrcSet, photoAlt } from "@/lib/optimized-image";
 import { useLocale } from "@/components/use-locale";
 import { getDictionary } from "@/lib/i18n";
+import type { TextProps } from "@/lib/site-content-types";
+import { isGalleryCategory } from "@/lib/categories";
+import { EditableText, EditGalleryButton } from "@/components/admin/edit-mode";
 
 export type PortfolioTab = {
   key: string;
@@ -19,12 +22,20 @@ export type PortfolioTab = {
 };
 
 // Lee ?portafolio=mascotas para abrir esa pestaña (p. ej. desde Servicios).
-export function PortfolioTabsFromUrl({ tabs }: { tabs: PortfolioTab[] }) {
+export function PortfolioTabsFromUrl({ tabs, title }: { tabs: PortfolioTab[]; title: TextProps }) {
   const requested = useSearchParams().get("portafolio");
-  return <PortfolioTabs tabs={tabs} requested={requested} />;
+  return <PortfolioTabs tabs={tabs} title={title} requested={requested} />;
 }
 
-export default function PortfolioTabs({ tabs, requested = null }: { tabs: PortfolioTab[]; requested?: string | null }) {
+export default function PortfolioTabs({
+  tabs,
+  title,
+  requested = null,
+}: {
+  tabs: PortfolioTab[];
+  title: TextProps;
+  requested?: string | null;
+}) {
   const locale = useLocale();
   const t = getDictionary(locale).portfolio;
   const [active, setActive] = useState(tabs[0]?.key ?? "");
@@ -39,9 +50,7 @@ export default function PortfolioTabs({ tabs, requested = null }: { tabs: Portfo
       <div className="max-w-[1440px] mx-auto">
         <ScrollReveal>
           <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6 mb-10">
-            <h2 className="font-serif text-4xl md:text-[56px] leading-none">
-              {t.titleStart} <em className="italic">{t.titleEm}</em>
-            </h2>
+            <EditableText {...title} as="h2" italics className="font-serif text-4xl md:text-[56px] leading-none" />
             <div className="flex flex-wrap gap-2" role="tablist" aria-label={t.filter}>
               {tabs.map((tab) => (
                 <button
@@ -62,6 +71,12 @@ export default function PortfolioTabs({ tabs, requested = null }: { tabs: Portfo
             </div>
           </div>
         </ScrollReveal>
+
+        {isGalleryCategory(current.key) ? (
+          <div className="flex justify-end -mt-4 mb-6">
+            <EditGalleryButton category={current.key} />
+          </div>
+        ) : null}
 
         <Masonry
           key={current.key}

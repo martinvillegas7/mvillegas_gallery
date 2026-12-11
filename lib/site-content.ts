@@ -5,7 +5,6 @@ import {
   revalidateSiteContentCache,
 } from "@/lib/gallery-cache";
 import {
-  DEFAULT_SITE_CONTENT,
   mergeSiteContent,
   type SiteContent,
 } from "@/lib/site-content-types";
@@ -14,6 +13,9 @@ export {
   DEFAULT_SITE_CONTENT,
   mergeSiteContent,
   instagramProfileUrl,
+  siteText,
+  textProps,
+  type TextProps,
   type ExtraSocial,
   type SiteContent,
 } from "@/lib/site-content-types";
@@ -28,11 +30,7 @@ export async function getSiteContent(options?: {
     tag: SITE_CONTENT_CACHE_TAG,
   });
 
-  if (data == null) {
-    return DEFAULT_SITE_CONTENT;
-  }
-
-  return mergeSiteContent(data);
+  return mergeSiteContent(data ?? {});
 }
 
 export async function saveSiteContent(content: SiteContent): Promise<void> {

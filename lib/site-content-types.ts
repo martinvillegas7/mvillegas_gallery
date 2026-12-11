@@ -16,6 +16,13 @@ export type SiteContent = {
     instagram: string;
     extraSocials: ExtraSocial[];
   };
+  // Textos cambiados con el lápiz en modo edición. Clave "idioma:texto",
+  // p. ej. "es:hero.title". Si no está, se usa el texto de lib/i18n.ts.
+  texts: Record<string, string>;
+  // Fotos elegidas con el lápiz. Clave = lugar de la web (p. ej. "hero-1",
+  // "card-eventos"); valor = pathname de la foto en el Blob.
+  photos: Record<string, string>;
+  updatedAt: number;
 };
 
 export const DEFAULT_SITE_CONTENT: SiteContent = {
@@ -36,6 +43,9 @@ También cubro eventos y viajo con la cámara: celebraciones, desfiles, ciudades
     instagram: "martinvillegas_ph",
     extraSocials: [],
   },
+  texts: {},
+  photos: {},
+  updatedAt: 0,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -89,7 +99,22 @@ export function mergeSiteContent(raw: unknown): SiteContent {
       ),
       extraSocials: parseExtraSocials(contact.extraSocials),
     },
+    texts: parseStringMap(data.texts),
+    photos: parseStringMap(data.photos),
+    updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : 0,
   };
+}
+
+function parseStringMap(value: unknown): Record<string, string> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === "string"),
+  );
+}
+
+// Texto de la web con lo cambiado en modo edición encima.
+export function siteText(content: Pick<SiteContent, "texts">, locale: string, id: string, fallback: string): string {
+  return content.texts[`${locale}:${id}`] ?? fallback;
 }
 
 export function instagramProfileUrl(username: string): string {
@@ -101,3 +126,16 @@ export function instagramProfileUrl(username: string): string {
   const handle = trimmed.replace(/^@/, "");
   return `https://instagram.com/${handle}`;
 }
+
+// Props para <EditableText>: el texto actual (con los cambios del modo
+// edición) y el original de la web.
+export function textProps(content: Pick<SiteContent, "texts">, locale: string) {
+  return (id: string, original: string) => ({
+    id,
+    locale,
+    original,
+    value: siteText(content, locale, id, original),
+  });
+}
+
+export type TextProps = ReturnType<ReturnType<typeof textProps>>;

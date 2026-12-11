@@ -9,7 +9,7 @@ import About from "@/components/about";
 import Footer from "@/components/footer";
 import { listAllCategoryImages } from "@/lib/images";
 import { withSizes } from "@/lib/image-size";
-import { getSiteContent } from "@/lib/site-content";
+import { getSiteContent, textProps } from "@/lib/site-content";
 import { pickPhoto } from "@/lib/pick-photo";
 import { ABOUT_TEXT_EN, ABOUT_TEXT_FR, getDictionary, path, type Locale } from "@/lib/i18n";
 import type { GalleryImage } from "@/lib/gallery-types";
@@ -26,8 +26,16 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
   const [content, galleries] = await Promise.all([getSiteContent(), listAllCategoryImages()]);
 
-  // Portada del inicio: las fotos marcadas con la casa en /admin (la primera
-  // va grande). Si faltan, se completan con las de siempre.
+  const tx = textProps(content, locale);
+  const allPhotos = Object.values(galleries).flat();
+  // Foto elegida con el lápiz para un lugar de la web, si existe.
+  const chosen = (slot: string) => {
+    const pathname = content.photos[slot];
+    return pathname ? allPhotos.find((image) => image.pathname === pathname) ?? null : null;
+  };
+
+  // Portada del inicio: las elegidas con el lápiz; si no, las marcadas antes
+  // con la casa en /admin; si no, las de siempre.
   const marked = (["eventos", "retratos", "naturaleza", "viajes"] as const).flatMap((category) =>
     galleries[category].filter((image) => image.isHome).sort((a, b) => (a.homeIndex ?? 0) - (b.homeIndex ?? 0)),
   );
@@ -36,36 +44,38 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     pickPhoto(galleries, "eventos", "eventos/dsc08074"),
     pickPhoto(galleries, "eventos", "eventos/dsc07048"),
   ].filter((image): image is GalleryImage => Boolean(image) && !marked.includes(image as GalleryImage));
-  const [heroMain = null, heroDog = null, heroPortrait = null] = [...marked, ...fallback].slice(0, 3);
+  const defaults = [...marked, ...fallback];
+  const heroPhotos = [1, 2, 3].map((n, index) => chosen(`hero-${n}`) ?? defaults[index] ?? null);
 
-  // Foto de cada tarjeta de servicios: la marcada con la estrella en /admin.
+  // Foto de cada tarjeta de servicios: la elegida con el lápiz, o la marcada
+  // antes con la estrella, o la de siempre.
   const cardPhoto = (category: "eventos" | "retratos" | "naturaleza", file: string) =>
-    galleries[category].find((image) => image.isHero) ?? pickPhoto(galleries, category, file);
-
-  // Titular y subtítulo del panel /admin (solo en español). El título viejo
-  // "Bienvenidos" se ignora.
-  const adminTitle = locale === "es" && content.hero.title.trim() !== "Bienvenidos" ? content.hero.title : "";
-  const adminSubtitle = locale === "es" && adminTitle ? content.hero.subtitle : "";
+    chosen(`card-${category}`) ?? galleries[category].find((image) => image.isHero) ?? pickPhoto(galleries, category, file);
 
   const s = t.services.items;
+  const card = (key: keyof typeof s) => ({
+    key,
+    title: tx(`services.${key}.title`, s[key].title),
+    text: tx(`services.${key}.text`, s[key].text),
+  });
   const services: Service[] = [
     {
-      ...s.eventos,
+      ...card("eventos"),
       photo: cardPhoto("eventos", "eventos/dsc6360"),
       links: [{ label: t.services.seePhotos, href: path(locale, "eventos") }],
     },
     {
-      ...s.retratos,
+      ...card("retratos"),
       photo: cardPhoto("retratos", "retratos/1c898c8c"),
       links: [{ label: t.services.seePhotos, href: path(locale, "retratos") }],
     },
     {
-      ...s.mascotas,
-      photo: pickPhoto(galleries, "eventos", "eventos/dsc07543"),
+      ...card("mascotas"),
+      photo: chosen("card-mascotas") ?? pickPhoto(galleries, "eventos", "eventos/dsc07543"),
       links: [{ label: t.services.seePhotos, href: `${path(locale, "home")}?portafolio=mascotas#portafolio` }],
     },
     {
-      ...s.naturaleza,
+      ...card("naturaleza"),
       photo: cardPhoto("naturaleza", "naturaleza/20260606-dsc3560"),
       links: [
         { label: t.categories.naturaleza, href: path(locale, "naturaleza") },
@@ -74,8 +84,9 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     },
   ];
 
-  const printPhotos = PRINT_PICKS.map((file) => galleries.naturaleza.find((image) => image.pathname.includes(file)))
-    .filter((image): image is GalleryImage => Boolean(image));
+  const printPhotos = PRINT_PICKS.map(
+    (file, index) => chosen(`prints-${index + 1}`) ?? galleries.naturaleza.find((image) => image.pathname.includes(file)) ?? null,
+  );
 
   // Eventos y retratos primero: es lo que se contrata en Medellín.
   const order = ["eventos", "retratos", "naturaleza", "viajes"] as const;
@@ -100,17 +111,35 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   }
   tabs.unshift({ key: "todos", label: t.portfolio.all, href: null, photos: all });
 
+  const portfolioTitle = tx("portfolio.title", `${t.portfolio.titleStart} *${t.portfolio.titleEm}*`);
+
   return (
     <main className="w-full overflow-hidden">
       <Header />
-      <Hero main={heroMain} side={[heroDog, heroPortrait]} locale={locale} title={adminTitle} subtitle={adminSubtitle} />
-      <Services services={services} locale={locale} />
-      <Suspense fallback={<PortfolioTabs tabs={tabs} />}>
-        <PortfolioTabsFromUrl tabs={tabs} />
+      <Hero
+        photos={heroPhotos}
+        locale={locale}
+        eyebrow={tx("hero.eyebrow", t.hero.eyebrow)}
+        title={tx("hero.title", t.hero.title)}
+        subtitle={tx("hero.subtitle", "")}
+      />
+      <Services services={services} locale={locale} title={tx("services.title", `${t.services.titleStart} *${t.services.titleEm}*`)} />
+      <Suspense fallback={<PortfolioTabs tabs={tabs} title={portfolioTitle} />}>
+        <PortfolioTabsFromUrl tabs={tabs} title={portfolioTitle} />
       </Suspense>
-      <PrintsBand photos={printPhotos} locale={locale} />
+      <PrintsBand
+        photos={printPhotos}
+        locale={locale}
+        eyebrow={tx("printsBand.eyebrow", t.printsBand.eyebrow)}
+        title={tx("printsBand.title", `${t.printsBand.titleStart} *${t.printsBand.titleEm}*`)}
+        text={tx("printsBand.text", t.printsBand.text)}
+      />
       <Testimonials />
-      <About text={{ es: content.about.text, en: ABOUT_TEXT_EN, fr: ABOUT_TEXT_FR }[locale]} instagram={content.contact.instagram} />
+      <About
+        title={tx("about.title", t.about.title)}
+        text={tx("about.text", { es: content.about.text, en: ABOUT_TEXT_EN, fr: ABOUT_TEXT_FR }[locale])}
+        instagram={content.contact.instagram}
+      />
       <Footer locale={locale} />
     </main>
   );

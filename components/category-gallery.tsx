@@ -7,6 +7,9 @@ import Masonry from "@/components/masonry";
 import { optimizedSrc, optimizedSrcSet, photoAlt } from "@/lib/optimized-image";
 import { useLocale } from "@/components/use-locale";
 import { getDictionary } from "@/lib/i18n";
+import type { TextProps } from "@/lib/site-content-types";
+import type { GalleryCategory } from "@/lib/categories";
+import { EditableText, EditGalleryButton } from "@/components/admin/edit-mode";
 import {
   photoHasTag,
   uniquePhotoTags,
@@ -25,8 +28,9 @@ interface Photo {
 }
 
 interface CategoryGalleryProps {
-  title: string;
-  description: string;
+  category: GalleryCategory;
+  title: TextProps;
+  description: TextProps;
   photos: Photo[];
   loading?: boolean;
 }
@@ -34,6 +38,7 @@ interface CategoryGalleryProps {
 const ALL = "__all__";
 
 const CategoryGallery = ({
+  category,
   title,
   description,
   photos,
@@ -114,12 +119,9 @@ const CategoryGallery = ({
         <ScrollReveal>
           <div className="mb-10 md:mb-14 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
             <div>
-            <h1 className="font-serif font-normal text-5xl md:text-[64px] leading-none mb-4">
-              {title}
-            </h1>
-            <p className="text-muted-foreground text-base md:text-lg max-w-xl text-balance">
-              {description}
-            </p>
+            <EditableText {...title} as="h1" className="font-serif font-normal text-5xl md:text-[64px] leading-none mb-4" />
+            <EditableText {...description} as="p" multiline className="text-muted-foreground text-base md:text-lg max-w-xl text-balance" />
+            <EditGalleryButton category={category} className="mt-5" />
             </div>
             {!loading && availableTags.length > 0 ? (
               <div
@@ -170,7 +172,7 @@ const CategoryGallery = ({
                     src={optimizedSrc(photo.src, 1080)}
                     srcSet={optimizedSrcSet(photo.src)}
                     sizes="(min-width: 1024px) 33vw, 50vw"
-                    alt={photoAlt(photo, locale, getDictionary(locale).portfolio.photo(title, index + 1))}
+                    alt={photoAlt(photo, locale, getDictionary(locale).portfolio.photo(title.value, index + 1))}
                     className="w-full h-auto block rounded-2xl transition-opacity duration-500 group-hover:opacity-90"
                     loading="lazy"
                   />
@@ -240,7 +242,7 @@ const CategoryGallery = ({
           >
             <img
               src={optimizedSrc(selectedPhoto.src, 1920)}
-              alt={photoAlt(selectedPhoto, locale, title)}
+              alt={photoAlt(selectedPhoto, locale, title.value)}
               className="max-h-[88vh] max-w-full object-contain select-none"
               draggable={false}
             />

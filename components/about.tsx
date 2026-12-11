@@ -4,25 +4,17 @@ import ScrollReveal from "@/components/scroll-reveal";
 import { useLocale } from "@/components/use-locale";
 import { getDictionary } from "@/lib/i18n";
 import { BUTTON_LIGHT } from "@/components/whatsapp-button";
-import {
-  DEFAULT_SITE_CONTENT,
-  instagramProfileUrl,
-} from "@/lib/site-content-types";
+import { instagramProfileUrl, type TextProps } from "@/lib/site-content-types";
+import { EditableParagraphs, EditableText } from "@/components/admin/edit-mode";
 
 type AboutProps = {
-  text?: string;
-  instagram?: string;
+  title: TextProps;
+  text: TextProps;
+  instagram: string;
 };
 
-const About = ({
-  text = DEFAULT_SITE_CONTENT.about.text,
-  instagram = DEFAULT_SITE_CONTENT.contact.instagram,
-}: AboutProps) => {
+const About = ({ title, text, instagram }: AboutProps) => {
   const t = getDictionary(useLocale()).about;
-  const paragraphs = text
-    .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.trim())
-    .filter(Boolean);
 
   return (
     <section
@@ -33,19 +25,12 @@ const About = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-20 items-center">
           <ScrollReveal>
             <div>
-              <h2 className="font-serif font-normal text-4xl md:text-5xl mb-8">
-                {t.title}
-              </h2>
-              {paragraphs.map((paragraph, index) => (
-                <p
-                  key={index}
-                  className={`text-base md:text-lg text-muted-foreground leading-relaxed ${
-                    index < paragraphs.length - 1 ? "mb-6" : ""
-                  }`}
-                >
-                  {paragraph}
-                </p>
-              ))}
+              <EditableText {...title} as="h2" className="font-serif font-normal text-4xl md:text-5xl mb-8" />
+              <EditableParagraphs
+                {...text}
+                className="text-base md:text-lg text-muted-foreground leading-relaxed mb-6"
+                lastClassName="!mb-0"
+              />
             </div>
           </ScrollReveal>
 
