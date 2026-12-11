@@ -13,7 +13,7 @@ const LANGUAGE_NAMES: Record<Locale, string> = { es: "Español", en: "English", 
 // Banderas dibujadas en SVG (los emojis de bandera no se ven en Windows):
 // Colombia, Reino Unido y Francia.
 function Flag({ locale }: { locale: Locale }) {
-  const id = useId();
+  const id = `flag${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   return (
     <svg
       viewBox={locale === "en" ? "0 0 60 30" : "0 0 30 20"}
