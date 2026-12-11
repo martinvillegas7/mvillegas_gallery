@@ -1,35 +1,71 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X } from "lucide-react";
+import { Check, Globe, Menu, X } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import { BUTTON_DARK } from "@/components/whatsapp-button";
 import { getDictionary, homeSection, localeFromPath, path, translatePath, type Locale } from "@/lib/i18n";
 
-function LanguageSwitch({ pathname, className = "" }: { pathname: string; className?: string }) {
+const LANGUAGE_NAMES: Record<Locale, string> = { es: "Español", en: "English" };
+
+// Selector de idioma: un globo que abre la lista de idiomas.
+function LanguageSwitch({ pathname }: { pathname: string }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
   const current = localeFromPath(pathname);
   const label = getDictionary(current).nav.language;
+
+  useEffect(() => {
+    if (!open) return;
+    const close = (event: MouseEvent | KeyboardEvent) => {
+      if (event instanceof KeyboardEvent ? event.key === "Escape" : !ref.current?.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", close);
+    document.addEventListener("keydown", close);
+    return () => {
+      document.removeEventListener("mousedown", close);
+      document.removeEventListener("keydown", close);
+    };
+  }, [open]);
+
   return (
-    <div className={`flex items-center gap-1 text-[13px] tracking-[0.14em] ${className}`} aria-label={label} role="group">
-      {(["es", "en"] as Locale[]).map((locale, index) => (
-        <span key={locale} className="flex items-center gap-1">
-          {index > 0 && <span className="text-foreground/30" aria-hidden="true">·</span>}
-          {locale === current ? (
-            <span className="text-foreground font-medium" aria-current="true">{locale.toUpperCase()}</span>
-          ) : (
-            <a
-              href={translatePath(pathname, locale)}
-              hrefLang={locale}
-              lang={locale}
-              className="text-foreground/55 hover:text-foreground transition-colors"
-            >
-              {locale.toUpperCase()}
-            </a>
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((value) => !value)}
+        aria-label={label}
+        aria-expanded={open}
+        aria-haspopup="true"
+        title={label}
+        className="flex items-center justify-center w-10 h-10 rounded-full text-foreground/75 hover:text-foreground hover:bg-foreground/5 transition-colors cursor-pointer"
+      >
+        <Globe size={19} strokeWidth={1.6} />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full mt-2 min-w-36 rounded-2xl bg-background border border-border shadow-[0_12px_32px_-12px_rgba(20,20,20,0.3)] p-1.5 z-50">
+          {(["es", "en"] as Locale[]).map((locale) =>
+            locale === current ? (
+              <span key={locale} className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-sm font-medium bg-foreground/5" aria-current="true">
+                {LANGUAGE_NAMES[locale]} <Check size={15} />
+              </span>
+            ) : (
+              <a
+                key={locale}
+                href={translatePath(pathname, locale)}
+                hrefLang={locale}
+                lang={locale}
+                className="block px-3 py-2 rounded-xl text-sm text-foreground/80 hover:text-foreground hover:bg-foreground/5 transition-colors"
+              >
+                {LANGUAGE_NAMES[locale]}
+              </a>
+            ),
           )}
-        </span>
-      ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -71,7 +107,7 @@ const Header = () => {
             </Link>
           </nav>
 
-          <div className="lg:hidden flex items-center gap-4">
+          <div className="lg:hidden flex items-center gap-2">
             <LanguageSwitch pathname={pathname} />
             <button
               className="text-foreground cursor-pointer p-2 -mr-2"
