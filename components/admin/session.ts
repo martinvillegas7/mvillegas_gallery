@@ -1,41 +1,34 @@
-export const ADMIN_PASSWORD_STORAGE_KEY = "admin-password";
+// La sesión del admin vive en una cookie httpOnly que pone el servidor al
+// entrar; el navegador no guarda la contraseña.
 
-export function getStoredAdminPassword(): string {
-  if (typeof window === "undefined") {
-    return "";
+export const UI_COOKIE = "admin_ui";
+
+export function hasAdminUiCookie(): boolean {
+  return typeof document !== "undefined" && document.cookie.split("; ").some((item) => item === `${UI_COOKIE}=1`);
+}
+
+export async function adminFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  return fetch(input, { ...init, credentials: "same-origin" });
+}
+
+export async function checkAdminSession(): Promise<boolean> {
+  try {
+    const response = await fetch("/api/admin/session", { cache: "no-store", credentials: "same-origin" });
+    const data: unknown = await response.json();
+    return typeof data === "object" && data !== null && "admin" in data && data.admin === true;
+  } catch {
+    return false;
   }
-  return sessionStorage.getItem(ADMIN_PASSWORD_STORAGE_KEY) ?? "";
 }
 
-export function storeAdminPassword(password: string): void {
-  sessionStorage.setItem(ADMIN_PASSWORD_STORAGE_KEY, password);
+export async function logoutAdmin(): Promise<void> {
+  await fetch("/api/admin/session", { method: "DELETE", credentials: "same-origin" }).catch(() => {});
 }
 
-export function clearAdminPassword(): void {
-  sessionStorage.removeItem(ADMIN_PASSWORD_STORAGE_KEY);
-}
-
-export async function adminFetch(
-  input: string,
-  init: RequestInit = {}
-): Promise<Response> {
-  const headers = new Headers(init.headers);
-  headers.set("x-admin-password", getStoredAdminPassword());
-  return fetch(input, { ...init, headers });
-}
-
-export async function readApiError(
-  response: Response,
-  fallback: string
-): Promise<string> {
+export async function readApiError(response: Response, fallback: string): Promise<string> {
   try {
     const data: unknown = await response.json();
-    if (
-      typeof data === "object" &&
-      data !== null &&
-      "error" in data &&
-      typeof data.error === "string"
-    ) {
+    if (typeof data === "object" && data !== null && "error" in data && typeof data.error === "string") {
       return data.error;
     }
   } catch {

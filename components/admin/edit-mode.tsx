@@ -13,8 +13,9 @@ import { createPortal } from "react-dom";
 import { Check, Images, LogOut, Pencil, RotateCcw, Settings, X } from "lucide-react";
 import {
   adminFetch,
-  clearAdminPassword,
-  getStoredAdminPassword,
+  checkAdminSession,
+  hasAdminUiCookie,
+  logoutAdmin,
   readApiError,
 } from "@/components/admin/session";
 import PhotosTab from "@/components/admin/photos-tab";
@@ -25,7 +26,6 @@ import { optimizedSrc } from "@/lib/optimized-image";
 // Modo edición: con la sesión de /admin abierta, la web normal muestra un
 // lápiz en cada texto y foto que se puede cambiar.
 
-const VALIDATED_KEY = "admin-validated";
 const EDITING_KEY = "admin-editing";
 
 type AdminState = {
@@ -51,27 +51,10 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const [editing, setEditingState] = useState(true);
 
   useEffect(() => {
-    const password = getStoredAdminPassword();
-    if (!password) return;
+    // Solo se consulta la sesión si el navegador tiene la marca de admin.
+    if (!hasAdminUiCookie()) return;
     setEditingState(sessionStorage.getItem(EDITING_KEY) !== "0");
-    if (sessionStorage.getItem(VALIDATED_KEY) === "1") {
-      setIsAdmin(true);
-      return;
-    }
-    fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password }),
-    })
-      .then((response) => {
-        if (response.ok) {
-          sessionStorage.setItem(VALIDATED_KEY, "1");
-          setIsAdmin(true);
-        } else {
-          clearAdminPassword();
-        }
-      })
-      .catch(() => {});
+    void checkAdminSession().then(setIsAdmin);
   }, []);
 
   const setEditing = useCallback((value: boolean) => {
@@ -80,10 +63,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
-    clearAdminPassword();
-    sessionStorage.removeItem(VALIDATED_KEY);
     sessionStorage.removeItem(EDITING_KEY);
     setIsAdmin(false);
+    void logoutAdmin().then(() => window.location.reload());
   }, []);
 
   return (
@@ -92,11 +74,6 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       {isAdmin ? <AdminBar /> : null}
     </AdminContext.Provider>
   );
-}
-
-export function markAdminValidated() {
-  sessionStorage.setItem(VALIDATED_KEY, "1");
-  sessionStorage.setItem(EDITING_KEY, "1");
 }
 
 async function patchContent(patch: Record<string, unknown>): Promise<string | null> {
@@ -555,10 +532,7 @@ function AdminBar() {
         </button>
         <button
           type="button"
-          onClick={() => {
-            logout();
-            window.location.reload();
-          }}
+          onClick={logout}
           className="p-2 rounded-full hover:bg-white/10 cursor-pointer"
           title="Cerrar sesión"
           aria-label="Cerrar sesión"

@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import LoginForm from "@/components/admin/login-form";
-import { markAdminValidated } from "@/components/admin/edit-mode";
-import { clearAdminPassword, getStoredAdminPassword, storeAdminPassword } from "@/components/admin/session";
+import { checkAdminSession } from "@/components/admin/session";
 
 // Entrada del admin: después de iniciar sesión se abre la web normal en modo
 // edición, con un lápiz en cada texto y foto que se puede cambiar.
@@ -11,26 +10,10 @@ export default function AdminPage() {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const stored = getStoredAdminPassword();
-    if (!stored) {
-      setReady(true);
-      return;
-    }
-    fetch("/api/admin/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ password: stored }),
-    })
-      .then((response) => {
-        if (response.ok) {
-          markAdminValidated();
-          window.location.replace("/");
-        } else {
-          clearAdminPassword();
-          setReady(true);
-        }
-      })
-      .catch(() => setReady(true));
+    void checkAdminSession().then((admin) => {
+      if (admin) window.location.replace("/");
+      else setReady(true);
+    });
   }, []);
 
   if (!ready) {
@@ -41,13 +24,5 @@ export default function AdminPage() {
     );
   }
 
-  return (
-    <LoginForm
-      onSuccess={(password) => {
-        storeAdminPassword(password);
-        markAdminValidated();
-        window.location.replace("/");
-      }}
-    />
-  );
+  return <LoginForm onSuccess={() => window.location.replace("/")} />;
 }
