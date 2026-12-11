@@ -2,7 +2,7 @@ import Header from "@/components/header";
 import Hero from "@/components/hero";
 import Selection from "@/components/selection";
 import About from "@/components/about";
-import ContactCta from "@/components/contact-cta";
+import Offer from "@/components/offer";
 import Footer from "@/components/footer";
 import { GALLERY_CATEGORIES } from "@/lib/categories";
 import { listAllCategoryImages } from "@/lib/images";
@@ -11,16 +11,30 @@ import type { GalleryImage } from "@/lib/gallery-types";
 
 export const revalidate = 300;
 
+// Cebra cruzando el río (naturaleza/dsc5824).
+const HOME_HERO_FILES = ["naturaleza/dsc5824"];
+
 export default async function Home() {
   const [content, galleries] = await Promise.all([
     getSiteContent(),
     listAllCategoryImages(),
   ]);
 
-  const heroPhotos = GALLERY_CATEGORIES.map((category) => {
-    const images = galleries[category];
-    return images.find((image) => image.isHero) ?? images[0] ?? null;
-  }).filter((photo): photo is GalleryImage => photo !== null);
+  const coverOf = (images: GalleryImage[]) =>
+    images.find((image) => image.isHero) ?? images[0] ?? null;
+
+  // Portada del inicio: una foto horizontal fuerte. Si no está, la principal
+  // de Naturaleza (o de la primera serie con fotos).
+  const heroPhoto =
+    galleries.naturaleza.find((image) =>
+      HOME_HERO_FILES.some((file) => image.pathname.includes(file)),
+    ) ??
+    GALLERY_CATEGORIES.map((category) => coverOf(galleries[category])).find(
+      (photo) => photo !== null,
+    ) ??
+    null;
+
+  const printsPhoto = coverOf(galleries.viajes) ?? coverOf(galleries.naturaleza);
 
   return (
     <main className="w-full overflow-hidden">
@@ -28,11 +42,11 @@ export default async function Home() {
       <Hero
         title={content.hero.title}
         subtitle={content.hero.subtitle}
-        photos={heroPhotos}
+        photo={heroPhoto}
       />
       <Selection galleries={galleries} />
+      <Offer printsPhoto={printsPhoto} />
       <About text={content.about.text} instagram={content.contact.instagram} />
-      <ContactCta instagram={content.contact.instagram} />
       <Footer />
     </main>
   );

@@ -23,13 +23,13 @@ const About = ({
   return (
     <section
       id="about"
-      className="w-full py-20 md:py-32 px-4 sm:px-6 lg:px-8 border-t border-border"
+      className="w-full py-24 md:py-32 px-4 sm:px-6 lg:px-14 scroll-mt-24"
     >
-      <div className="max-w-screen-2xl mx-auto">
+      <div className="max-w-[1440px] mx-auto border-t border-border pt-24 md:pt-32">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-20 items-center">
           <ScrollReveal>
             <div>
-              <h2 className="font-serif text-4xl md:text-5xl font-bold mb-8 tracking-tight">
+              <h2 className="font-serif font-normal text-4xl md:text-5xl mb-8">
                 Sobre mí
               </h2>
               {paragraphs.map((paragraph, index) => (
@@ -47,7 +47,7 @@ const About = ({
 
           <ScrollReveal delay={120} direction="right">
             <div>
-              <div className="relative rounded-2xl overflow-hidden aspect-[4/5] max-w-md mx-auto md:max-w-none">
+              <div className="relative overflow-hidden aspect-[4/5] max-w-md mx-auto md:max-w-none">
                 <img
                   src="/autoretrato.jpg"
                   alt="Martín Villegas - Fotógrafo"
@@ -64,7 +64,7 @@ const About = ({
               href={instagramProfileUrl(instagram)}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-10 py-3 border border-foreground text-sm rounded-full hover:bg-foreground hover:text-background transition-colors duration-300"
+              className="px-8 py-3.5 border border-foreground text-sm hover:bg-foreground hover:text-background transition-colors duration-300"
             >
               Ver mi Instagram
             </a>

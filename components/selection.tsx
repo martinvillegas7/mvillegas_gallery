@@ -1,116 +1,130 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import ScrollReveal from "@/components/scroll-reveal";
 import {
   GALLERY_CATEGORIES,
   GALLERY_CATEGORY_LABELS,
   type GalleryCategory,
 } from "@/lib/categories";
-import {
-  focalPointStyle,
-  type GalleryImage,
-} from "@/lib/gallery-types";
+import { focalPointStyle, type GalleryImage } from "@/lib/gallery-types";
+import { optimizedSrc, optimizedSrcSet, photoAlt } from "@/lib/optimized-image";
 
 const CATEGORY_SUBTITLES: Record<GalleryCategory, string> = {
-  naturaleza: "Vida silvestre y paisajes naturales.",
-  retratos: "Personas y momentos especiales.",
-  eventos: "Eventos y celebraciones, contados en fotos.",
-  viajes: "Ciudades, castillos y lugares que me han marcado.",
+  naturaleza: "Fauna y aves de África, Europa y Colombia",
+  retratos: "Personas, miradas y gestos",
+  eventos: "Celebraciones, desfiles y moda en la calle",
+  viajes: "Ciudades, castillos y lugares",
 };
 
 type SelectionProps = {
   galleries: Record<GalleryCategory, GalleryImage[]>;
 };
 
-const Selection = ({ galleries }: SelectionProps) => {
-  const router = useRouter();
+// Portada de cada serie: la foto marcada como principal en /admin.
+function coverOf(images: GalleryImage[]) {
+  return images.find((image) => image.isHero) ?? images[0] ?? null;
+}
 
-  const projects = GALLERY_CATEGORIES.map((slug) => {
+// Selección del inicio: las fotos marcadas "inicio" en /admin de cada serie
+// (o las primeras, si no hay marcadas), intercaladas entre series.
+function homeSelection(galleries: Record<GalleryCategory, GalleryImage[]>) {
+  const perCategory = GALLERY_CATEGORIES.map((slug) => {
     const images = galleries[slug] ?? [];
-    const homePhotos = images
+    const marked = images
       .filter((image) => image.isHome)
       .sort((a, b) => (a.homeIndex ?? 0) - (b.homeIndex ?? 0));
-
-    return {
-      slug,
-      title: GALLERY_CATEGORY_LABELS[slug],
-      subtitle: CATEGORY_SUBTITLES[slug],
-      // Si hay menos de 2 fotos marcadas para el inicio, se completa con las
-      // primeras de la galería para que nunca quede un espacio vacío.
-      photos: [
-        ...homePhotos,
-        ...images.filter((image) => !image.isHome),
-      ].slice(0, 2),
-    };
+    const cover = coverOf(images);
+    return [...marked, ...images.filter((image) => !image.isHome && image !== cover)]
+      .slice(0, 2)
+      .map((image) => ({ image, slug }));
   });
+  const result: { image: GalleryImage; slug: GalleryCategory }[] = [];
+  for (let round = 0; round < 2; round += 1) {
+    for (const list of perCategory) {
+      if (list[round]) result.push(list[round]);
+    }
+  }
+  return result;
+}
+
+const Selection = ({ galleries }: SelectionProps) => {
+  const selection = homeSelection(galleries);
 
   return (
-    <section id="portfolio" className="w-full pt-10 pb-16 md:py-20 lg:py-32 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-screen-2xl mx-auto">
-        <ScrollReveal>
-          <div className="text-center mb-16 md:mb-24">
-            <h2 className="font-serif text-4xl md:text-5xl font-bold mb-4 tracking-tight">
-              Proyectos Fotográficos
-            </h2>
-            <p className="text-muted-foreground text-base md:text-lg max-w-xl mx-auto text-balance">
-              Una selección de mis series favoritas, organizadas por categoría.
+    <>
+      <section id="portfolio" className="w-full pt-24 md:pt-32 px-4 sm:px-6 lg:px-14">
+        <div className="max-w-[1440px] mx-auto">
+          <ScrollReveal>
+            <p className="text-xs tracking-[0.24em] uppercase text-muted-foreground mb-5">
+              Series
             </p>
-          </div>
-        </ScrollReveal>
-
-        <div className="space-y-20 md:space-y-28">
-          {projects.map((project, index) => (
-            <div key={project.slug}>
-              <ScrollReveal delay={index * 80}>
-                <div className="grid grid-cols-2 gap-3 md:gap-6 mb-6 md:mb-8">
-                  {project.photos.length > 0 ? (
-                    project.photos.map((photo) => (
-                      <button
-                        key={photo.src}
-                        onClick={() => router.push(`/${project.slug}`)}
-                        className="relative overflow-hidden rounded-2xl aspect-[4/5] sm:aspect-[4/3] group cursor-pointer"
-                      >
+          </ScrollReveal>
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 md:gap-x-8 gap-y-10">
+            {GALLERY_CATEGORIES.map((slug, index) => {
+              const images = galleries[slug] ?? [];
+              const cover = coverOf(images);
+              return (
+                <ScrollReveal key={slug} delay={index * 80}>
+                  <Link href={`/${slug}`} className="group block">
+                    <div className="aspect-[4/5] overflow-hidden bg-muted">
+                      {cover && (
                         <img
-                          src={photo.src}
-                          alt={photo.alt}
-                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
-                          style={focalPointStyle(photo.focalPoint)}
+                          src={optimizedSrc(cover.src, 640)}
+                          srcSet={optimizedSrcSet(cover.src)}
+                          sizes="(min-width: 1024px) 25vw, 50vw"
+                          alt={photoAlt(cover.alt, GALLERY_CATEGORY_LABELS[slug])}
+                          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                          style={focalPointStyle(cover.focalPoint)}
+                          loading="lazy"
                         />
-                      </button>
-                    ))
-                  ) : (
-                    <>
-                      <div className="bg-secondary rounded-2xl aspect-[4/5] sm:aspect-[4/3]" />
-                      <div className="bg-secondary rounded-2xl aspect-[4/5] sm:aspect-[4/3]" />
-                    </>
-                  )}
-                </div>
-              </ScrollReveal>
-
-              <ScrollReveal delay={index * 80 + 100}>
-                <div className="flex flex-col items-center text-center md:flex-row md:items-end md:justify-between md:text-left gap-4">
-                  <div>
-                    <h3 className="font-serif text-2xl md:text-3xl font-bold mb-1">
-                      {project.title}
-                    </h3>
-                    <p className="text-muted-foreground text-sm md:text-base">
-                      {project.subtitle}
+                      )}
+                    </div>
+                    <h2 className="font-serif font-medium text-2xl md:text-3xl mt-4 mb-1">
+                      {GALLERY_CATEGORY_LABELS[slug]}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {CATEGORY_SUBTITLES[slug]} · {images.length} fotos
                     </p>
-                  </div>
-                  <button
-                    onClick={() => router.push(`/${project.slug}`)}
-                    className="px-8 py-2.5 border border-foreground text-sm rounded-full hover:bg-foreground hover:text-background transition-colors duration-300 cursor-pointer"
-                  >
-                    Ver
-                  </button>
-                </div>
-              </ScrollReveal>
-            </div>
-          ))}
+                  </Link>
+                </ScrollReveal>
+              );
+            })}
+          </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      {selection.length > 0 && (
+        <section className="w-full pt-24 md:pt-32 px-4 sm:px-6 lg:px-14">
+          <div className="max-w-[1440px] mx-auto">
+            <ScrollReveal>
+              <div className="flex flex-wrap items-baseline justify-between gap-4 mb-6 md:mb-8">
+                <h2 className="font-serif font-normal text-4xl md:text-[44px]">Selección</h2>
+                <p className="text-sm text-muted-foreground">
+                  Fotos completas, sin recortes.
+                </p>
+              </div>
+            </ScrollReveal>
+            <div className="columns-2 lg:columns-3 gap-3 md:gap-4">
+              {selection.map(({ image, slug }) => (
+                <Link
+                  key={image.src}
+                  href={`/${slug}`}
+                  className="block mb-3 md:mb-4 break-inside-avoid group"
+                >
+                  <img
+                    src={optimizedSrc(image.src, 1080)}
+                    srcSet={optimizedSrcSet(image.src)}
+                    sizes="(min-width: 1024px) 33vw, 50vw"
+                    alt={photoAlt(image.alt, GALLERY_CATEGORY_LABELS[slug])}
+                    className="w-full h-auto block transition-opacity duration-500 group-hover:opacity-90"
+                    loading="lazy"
+                  />
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+    </>
   );
 };
 

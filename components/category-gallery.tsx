@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import ScrollReveal from "@/components/scroll-reveal";
+import { optimizedSrc, optimizedSrcSet, photoAlt } from "@/lib/optimized-image";
 import {
-  focalPointStyle,
   photoHasTag,
   uniquePhotoTags,
   tagKey,
@@ -100,19 +100,21 @@ const CategoryGallery = ({
   const filters = ["Todos", ...availableTags];
 
   return (
-    <section className="w-full pt-28 md:pt-32 pb-20 md:pb-32 px-4 sm:px-6 lg:px-8 min-h-screen">
-      <div className="max-w-screen-2xl mx-auto">
+    <section className="w-full pt-28 md:pt-36 pb-20 md:pb-32 px-4 sm:px-6 lg:px-14 min-h-screen">
+      <div className="max-w-[1440px] mx-auto">
         <ScrollReveal>
-          <div className="text-center mb-16 md:mb-20">
-            <h1 className="font-serif text-4xl md:text-5xl font-bold mb-4 tracking-tight">
+          <div className="mb-10 md:mb-14 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div>
+            <h1 className="font-serif font-normal text-5xl md:text-[64px] leading-none mb-4">
               {title}
             </h1>
-            <p className="text-muted-foreground text-base md:text-lg max-w-xl mx-auto text-balance">
+            <p className="text-muted-foreground text-base md:text-lg max-w-xl text-balance">
               {description}
             </p>
+            </div>
             {!loading && availableTags.length > 0 ? (
               <div
-                className="flex flex-wrap justify-center gap-2 mt-8"
+                className="flex flex-wrap gap-2"
                 aria-label="Filtrar fotografías"
               >
                 {filters.map((label) => {
@@ -124,7 +126,7 @@ const CategoryGallery = ({
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => setActiveTag(value)}
-                      className={`px-4 py-1.5 rounded-full text-sm tracking-wide border transition-colors duration-300 cursor-pointer ${
+                      className={`px-4 py-1.5 text-sm border transition-colors duration-300 cursor-pointer ${
                         isActive
                           ? "bg-foreground text-background border-foreground"
                           : "border-border text-muted-foreground hover:text-foreground hover:border-foreground"
@@ -145,21 +147,23 @@ const CategoryGallery = ({
           </div>
         ) : photos.length > 0 ? (
           visiblePhotos.length > 0 ? (
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 md:gap-3">
+            <div className="columns-2 lg:columns-3 gap-3 md:gap-4">
               {visiblePhotos.map((photo, index) => (
-                <ScrollReveal key={photo.src} delay={(index % 6) * 60}>
-                  <button
-                    onClick={() => setSelectedIndex(index)}
-                    className="relative overflow-hidden aspect-[3/4] group cursor-pointer w-full"
-                  >
-                    <img
-                      src={photo.src}
-                      alt={photo.alt}
-                      className="w-full h-full object-cover transition-opacity duration-500 group-hover:opacity-90"
-                      style={focalPointStyle(photo.focalPoint)}
-                    />
-                  </button>
-                </ScrollReveal>
+                <button
+                  key={photo.src}
+                  onClick={() => setSelectedIndex(index)}
+                  className="block w-full mb-3 md:mb-4 break-inside-avoid group cursor-pointer"
+                  aria-label={`Ver foto ${index + 1} en grande`}
+                >
+                  <img
+                    src={optimizedSrc(photo.src, 1080)}
+                    srcSet={optimizedSrcSet(photo.src)}
+                    sizes="(min-width: 1024px) 33vw, 50vw"
+                    alt={photoAlt(photo.alt, `${title}, foto ${index + 1}`)}
+                    className="w-full h-auto block transition-opacity duration-500 group-hover:opacity-90"
+                    loading={index < 6 ? "eager" : "lazy"}
+                  />
+                </button>
               ))}
             </div>
           ) : (
@@ -180,7 +184,7 @@ const CategoryGallery = ({
 
       {selectedPhoto && selectedIndex !== null && (
         <div
-          className="fixed inset-0 z-[100] bg-black/85 flex items-center justify-center"
+          className="fixed inset-0 z-[100] bg-[#141311]/95 flex items-center justify-center"
           onClick={closeLightbox}
           role="dialog"
           aria-modal="true"
@@ -224,9 +228,9 @@ const CategoryGallery = ({
             onClick={(event) => event.stopPropagation()}
           >
             <img
-              src={selectedPhoto.src}
-              alt={selectedPhoto.alt}
-              className="max-h-[85vh] max-w-full object-contain select-none"
+              src={optimizedSrc(selectedPhoto.src, 1920)}
+              alt={photoAlt(selectedPhoto.alt, title)}
+              className="max-h-[88vh] max-w-full object-contain select-none"
               draggable={false}
             />
           </div>

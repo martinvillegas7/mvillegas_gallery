@@ -54,12 +54,12 @@ const Contact = ({
   return (
     <section
       id="contact"
-      className="w-full min-h-[calc(100dvh-8rem)] py-20 md:py-32 px-4 sm:px-6 lg:px-8"
+      className="w-full min-h-[calc(100dvh-8rem)] py-20 md:py-32 px-4 sm:px-6 lg:px-14"
     >
-      <div className="max-w-screen-2xl mx-auto">
+      <div className="max-w-[1440px] mx-auto">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-20">
           <div>
-            <h2 className="font-serif text-4xl md:text-5xl font-bold mb-6 tracking-tight">
+            <h2 className="font-serif font-normal text-5xl md:text-[64px] leading-none mb-6">
               Agenda o cotiza
             </h2>
             <p className="text-muted-foreground text-base md:text-lg leading-relaxed mb-8">
@@ -104,7 +104,7 @@ const Contact = ({
               <div>
                 <label
                   htmlFor="name"
-                  className="block text-sm font-serif mb-2"
+                  className="block text-sm mb-2"
                 >
                   Tu nombre completo
                 </label>
@@ -115,7 +115,7 @@ const Contact = ({
                   value={formData.name}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-3 bg-white border border-border rounded-xl text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300"
+                  className="w-full px-4 py-3 bg-white border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300"
                   placeholder="Escribe tu nombre aquí"
                 />
               </div>
@@ -123,7 +123,7 @@ const Contact = ({
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-sm font-serif mb-2"
+                  className="block text-sm mb-2"
                 >
                   Tu correo electrónico*
                 </label>
@@ -134,7 +134,7 @@ const Contact = ({
                   value={formData.email}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-3 bg-white border border-border rounded-xl text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300"
+                  className="w-full px-4 py-3 bg-white border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300"
                   placeholder="tu@email.com"
                 />
               </div>
@@ -142,7 +142,7 @@ const Contact = ({
               <div>
                 <label
                   htmlFor="message"
-                  className="block text-sm font-serif mb-2"
+                  className="block text-sm mb-2"
                 >
                   Tu mensaje*
                 </label>
@@ -153,20 +153,20 @@ const Contact = ({
                   onChange={handleChange}
                   required
                   rows={5}
-                  className="w-full px-4 py-3 bg-white border border-border rounded-xl text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300 resize-none"
+                  className="w-full px-4 py-3 bg-white border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300 resize-none"
                   placeholder="Cuéntame sobre tu proyecto..."
                 />
               </div>
 
               <button
                 type="submit"
-                className="px-10 py-3 bg-foreground text-background font-serif text-sm rounded-full hover:opacity-85 transition-opacity duration-300 cursor-pointer"
+                className="px-8 py-3.5 bg-foreground text-background text-sm hover:opacity-85 transition-opacity duration-300 cursor-pointer"
               >
                 Enviar mensaje
               </button>
 
               {submitted && (
-                <div className="p-4 border border-border rounded-xl text-muted-foreground text-center text-sm">
+                <div className="p-4 border border-border text-muted-foreground text-center text-sm">
                   Se abrió tu correo con el mensaje listo. Solo dale enviar.
                 </div>
               )}

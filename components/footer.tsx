@@ -6,12 +6,12 @@ import { GALLERY_CATEGORIES, GALLERY_CATEGORY_LABELS } from "@/lib/categories";
 
 const Footer = () => {
   return (
-    <footer className="w-full border-t border-border py-10 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-screen-2xl mx-auto flex flex-col md:flex-row items-center justify-between gap-6">
+    <footer className="w-full px-4 sm:px-6 lg:px-14">
+      <div className="max-w-[1440px] mx-auto border-t border-border py-10 flex flex-col md:flex-row items-center justify-between gap-6">
         <div className="text-center md:text-left">
-          <p className="font-serif italic text-lg">Martín Villegas</p>
+          <p className="font-serif font-medium text-xl">Martín Villegas</p>
           <p className="text-muted-foreground text-sm mt-1">
-            Fotógrafo profesional
+            Naturaleza, personas y viajes
           </p>
         </div>
 
@@ -25,6 +25,12 @@ const Footer = () => {
               {category === "viajes" ? "Viajes" : GALLERY_CATEGORY_LABELS[category]}
             </Link>
           ))}
+          <Link
+            href="/prints"
+            className="text-muted-foreground text-sm hover:text-foreground transition-colors duration-300"
+          >
+            Prints
+          </Link>
           <Link
             href="/contacto"
             className="text-muted-foreground text-sm hover:text-foreground transition-colors duration-300"
