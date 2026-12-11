@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 type MasonryProps<T> = {
@@ -55,22 +58,53 @@ function columnsOf<T>(items: T[], count: number, getRatio?: (item: T) => number 
 }
 
 export default function Masonry<T>({ items, renderItem, getKey, getRatio }: MasonryProps<T>) {
+  // Si el servidor no supo el tamaño de alguna foto, se mide en el navegador
+  // cuando carga y se vuelve a repartir, para que las columnas queden parejas.
+  const container = useRef<HTMLDivElement>(null);
+  const [measured, setMeasured] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const root = container.current;
+    if (!root) return;
+    const record = (img: HTMLImageElement) => {
+      const key = img.closest<HTMLElement>("[data-masonry-key]")?.dataset.masonryKey;
+      if (!key || !img.naturalWidth || !img.naturalHeight) return;
+      const real = img.naturalHeight / img.naturalWidth;
+      setMeasured((current) => {
+        const item = items.find((candidate) => getKey(candidate) === key);
+        const known = current[key] ?? (item ? getRatio?.(item) : undefined);
+        if (known !== undefined && Math.abs(known - real) / real < 0.02) return current;
+        return { ...current, [key]: real };
+      });
+    };
+    const onLoad = (event: Event) => {
+      if (event.target instanceof HTMLImageElement) record(event.target);
+    };
+    root.querySelectorAll("img").forEach((img) => {
+      if (img.complete) record(img);
+    });
+    root.addEventListener("load", onLoad, true);
+    return () => root.removeEventListener("load", onLoad, true);
+  }, [items, getKey, getRatio]);
+
+  const ratioOf = (item: T) => measured[getKey(item)] ?? getRatio?.(item);
+
   return (
-    <>
+    <div ref={container}>
       {[2, 3].map((count) => (
         <div
           key={count}
           className={`${count === 2 ? "flex lg:hidden" : "hidden lg:flex"} gap-3 md:gap-4 items-start`}
         >
-          {columnsOf(items, count, getRatio).map((column, columnIndex) => (
+          {columnsOf(items, count, ratioOf).map((column, columnIndex) => (
             <div key={columnIndex} className="flex-1 min-w-0 flex flex-col gap-3 md:gap-4">
               {column.map(({ item, index }) => (
-                <div key={getKey(item)}>{renderItem(item, index)}</div>
+                <div key={getKey(item)} data-masonry-key={getKey(item)}>{renderItem(item, index)}</div>
               ))}
             </div>
           ))}
         </div>
       ))}
-    </>
+    </div>
   );
 }

@@ -20,7 +20,7 @@ const PORTFOLIO_PER_TAB = 9;
 const PETS = ["dsc07543", "dsc08074", "dsc07695", "dsc07915", "dsc07739", "dsc07939", "dsc07773", "dsc07818"];
 
 // Fotos de la franja de impresiones en el inicio.
-const PRINT_PICKS = ["naturaleza/dsc8379", "naturaleza/dsc5598", "naturaleza/dsc7798-edit"];
+const PRINT_PICKS = ["naturaleza/dsc5324", "naturaleza/20260606-dsc3763", "naturaleza/dsc7798-edit"];
 
 export default async function HomePage({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);

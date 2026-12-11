@@ -31,14 +31,15 @@ function jpegSize(bytes: Uint8Array): { width: number; height: number } | null {
 }
 
 async function sizeOf(url: string) {
-  if (cache.has(url)) return cache.get(url) ?? null;
+  const cached = cache.get(url);
+  if (cached) return cached;
   let size: { width: number; height: number } | null = null;
   for (const end of [65535, 524287]) {
     try {
       const response = await fetch(url, {
         headers: { Range: `bytes=0-${end}` },
         cache: "no-store",
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(8000),
       });
       if (!response.ok) break;
       size = jpegSize(new Uint8Array(await response.arrayBuffer()));
@@ -47,7 +48,8 @@ async function sizeOf(url: string) {
       break;
     }
   }
-  cache.set(url, size);
+  // Solo se guardan los tamaños leídos; si falló, se intenta en la próxima visita.
+  if (size) cache.set(url, size);
   return size;
 }
 
