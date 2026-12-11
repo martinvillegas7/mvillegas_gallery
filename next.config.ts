@@ -13,6 +13,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [{ source: "/deporte", destination: "/", permanent: false }];
+  },
   outputFileTracingExcludes: {
     "*": [
       "public/naturaleza/**",

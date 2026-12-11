@@ -22,14 +22,14 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
   hero: {
     title: "Bienvenidos",
     subtitle:
-      "Fotografía profesional de naturaleza, retrato y deporte. Cada imagen, un momento que no se repite.",
+      "Fotografía profesional de naturaleza, retrato, eventos y viajes. Cada imagen, un momento que no se repite.",
   },
   about: {
-    text: `Soy Martín, fotógrafo apasionado por la naturaleza, los retratos y el deporte. Me fascina observar, esperar y capturar la vida en su entorno: aves en pleno vuelo, la quietud de un paisaje al amanecer o ese instante fugaz en que un animal deja entrever su personalidad.
+    text: `Soy Martín, fotógrafo apasionado por la naturaleza, los retratos y los viajes. Me fascina observar, esperar y capturar la vida en su entorno: aves en pleno vuelo, la quietud de un paisaje al amanecer o ese instante fugaz en que un animal deja entrever su personalidad.
 
 También me mueve retratar a las personas, congelar momentos especiales y plasmar en imágenes lo que a veces cuesta poner en palabras: una sonrisa espontánea, una mirada sincera, un gesto que dice más que mil palabras.
 
-Y me apasiona capturar la energía del deporte — la tensión de una carrera, el esfuerzo de un atleta en plena acción. Busco imágenes honestas que transmitan emoción y permanezcan en el recuerdo.`,
+También cubro eventos y viajo con la cámara: celebraciones, desfiles, ciudades y castillos. Busco imágenes honestas que transmitan emoción y permanezcan en el recuerdo.`,
   },
   contact: {
     email: "mvillegasgallery@gmail.com",

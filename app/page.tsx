@@ -2,6 +2,7 @@ import Header from "@/components/header";
 import Hero from "@/components/hero";
 import Selection from "@/components/selection";
 import About from "@/components/about";
+import ContactCta from "@/components/contact-cta";
 import Footer from "@/components/footer";
 import { GALLERY_CATEGORIES } from "@/lib/categories";
 import { listAllCategoryImages } from "@/lib/images";
@@ -31,6 +32,7 @@ export default async function Home() {
       />
       <Selection galleries={galleries} />
       <About text={content.about.text} instagram={content.contact.instagram} />
+      <ContactCta instagram={content.contact.instagram} />
       <Footer />
     </main>
   );

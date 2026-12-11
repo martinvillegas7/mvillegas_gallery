@@ -3,18 +3,22 @@
 import type React from "react";
 
 import { useState } from "react";
+import { Instagram, Mail } from "lucide-react";
 import {
   DEFAULT_SITE_CONTENT,
+  instagramProfileUrl,
   type ExtraSocial,
 } from "@/lib/site-content-types";
 
 type ContactProps = {
   email?: string;
+  instagram?: string;
   extraSocials?: ExtraSocial[];
 };
 
 const Contact = ({
   email = DEFAULT_SITE_CONTENT.contact.email,
+  instagram = DEFAULT_SITE_CONTENT.contact.instagram,
   extraSocials = [],
 }: ContactProps) => {
   const [formData, setFormData] = useState({
@@ -36,7 +40,12 @@ const Contact = ({
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    console.log("Formulario enviado:", formData);
+    // Sin servidor de correo: abre el correo del visitante con el mensaje listo.
+    const subject = `Contacto desde la web - ${formData.name || formData.email}`;
+    const body = `${formData.message}\n\n${formData.name}\n${formData.email}`;
+    window.location.href = `mailto:${email}?subject=${encodeURIComponent(
+      subject,
+    )}&body=${encodeURIComponent(body)}`;
     setSubmitted(true);
     setFormData({ name: "", email: "", message: "" });
     setTimeout(() => setSubmitted(false), 3000);
@@ -51,18 +60,28 @@ const Contact = ({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-12 lg:gap-20">
           <div>
             <h2 className="font-serif text-4xl md:text-5xl font-bold mb-6 tracking-tight">
-              Contáctame
+              Agenda o cotiza
             </h2>
             <p className="text-muted-foreground text-base md:text-lg leading-relaxed mb-8">
-              ¿Te gustaría trabajar conmigo o tienes alguna pregunta? Escríbeme
-              y hablamos de tu proyecto.
+              Retratos, eventos, mascotas, viajes o copias impresas de mis
+              fotos. Escríbeme por correo o por Instagram y te respondo.
             </p>
-            <a
-              href={`mailto:${email}`}
-              className="font-serif text-lg md:text-xl hover:opacity-70 transition-opacity"
-            >
-              {email}
-            </a>
+            <div className="space-y-4">
+              <a
+                href={`mailto:${email}`}
+                className="flex items-center gap-3 font-serif text-lg md:text-xl hover:opacity-70 transition-opacity"
+              >
+                <Mail size={20} /> {email}
+              </a>
+              <a
+                href={instagramProfileUrl(instagram)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 font-serif text-lg md:text-xl hover:opacity-70 transition-opacity"
+              >
+                <Instagram size={20} /> @{instagram.replace(/^@/, "")}
+              </a>
+            </div>
             {extraSocials.length > 0 ? (
               <div className="mt-6 space-y-2">
                 {extraSocials.map((social) => (
@@ -148,7 +167,7 @@ const Contact = ({
 
               {submitted && (
                 <div className="p-4 border border-border rounded-xl text-muted-foreground text-center text-sm">
-                  ¡Mensaje enviado! Me pondré en contacto pronto.
+                  Se abrió tu correo con el mensaje listo. Solo dale enviar.
                 </div>
               )}
             </form>

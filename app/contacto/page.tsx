@@ -14,6 +14,7 @@ export default async function ContactoPage() {
       <div className="pt-8 md:pt-12">
         <Contact
           email={content.contact.email}
+          instagram={content.contact.instagram}
           extraSocials={content.contact.extraSocials}
         />
       </div>
