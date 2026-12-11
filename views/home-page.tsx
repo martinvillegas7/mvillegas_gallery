@@ -49,7 +49,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     },
     {
       ...s.naturaleza,
-      photo: pickPhoto(galleries, "naturaleza", "naturaleza/dsc5324"),
+      photo: pickPhoto(galleries, "naturaleza", "naturaleza/20260606-dsc3560"),
       links: [
         { label: t.categories.naturaleza, href: path(locale, "naturaleza") },
         { label: t.categories.viajes, href: path(locale, "viajes") },
@@ -88,10 +88,10 @@ export default async function HomePage({ locale }: { locale: Locale }) {
       <Header />
       <Hero main={heroMain} side={[heroDog, heroPortrait]} locale={locale} />
       <Services services={services} locale={locale} />
-      <PrintsBand photos={printPhotos} locale={locale} />
       <Suspense fallback={<PortfolioTabs tabs={tabs} />}>
         <PortfolioTabsFromUrl tabs={tabs} />
       </Suspense>
+      <PrintsBand photos={printPhotos} locale={locale} />
       <Testimonials />
       <About text={locale === "en" ? ABOUT_TEXT_EN : content.about.text} instagram={content.contact.instagram} />
       <Footer locale={locale} />
