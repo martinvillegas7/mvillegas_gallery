@@ -78,3 +78,13 @@
     transition: none !important;
   }
 }
+
+/* Mosaico: la última foto de cada columna llena el espacio que sobra. */
+.masonry-fill > * {
+  flex: 1 1 auto;
+  min-height: 100%;
+}
+.masonry-fill img {
+  height: 100%;
+  object-fit: cover;
+}

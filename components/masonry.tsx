@@ -14,7 +14,7 @@ type MasonryProps<T> = {
 // Reparte las fotos en columnas: cada foto va a la columna más corta en ese
 // momento, así las columnas terminan casi a la misma altura y se mantiene el
 // orden de /admin de izquierda a derecha. 2 columnas en celular, 3 en grande.
-const TAIL = 6;
+const TAIL = 9;
 
 function columnsOf<T>(items: T[], count: number, getRatio?: (item: T) => number | undefined) {
   const ratio = (item: T) => (getRatio?.(item) ?? 0.75) + 0.02;
@@ -94,12 +94,20 @@ export default function Masonry<T>({ items, renderItem, getKey, getRatio }: Maso
       {[2, 3].map((count) => (
         <div
           key={count}
-          className={`${count === 2 ? "flex lg:hidden" : "hidden lg:flex"} gap-3 md:gap-4 items-start`}
+          className={`${count === 2 ? "flex lg:hidden" : "hidden lg:flex"} gap-3 md:gap-4 items-stretch`}
         >
           {columnsOf(items, count, ratioOf).map((column, columnIndex) => (
             <div key={columnIndex} className="flex-1 min-w-0 flex flex-col gap-3 md:gap-4">
-              {column.map(({ item, index }) => (
-                <div key={getKey(item)} data-masonry-key={getKey(item)}>{renderItem(item, index)}</div>
+              {column.map(({ item, index }, position) => (
+                // La última foto de cada columna se estira un poco (recortando
+                // los bordes) para que todas las columnas terminen parejas.
+                <div
+                  key={getKey(item)}
+                  data-masonry-key={getKey(item)}
+                  className={position === column.length - 1 ? "masonry-fill flex-1 min-h-0 flex" : undefined}
+                >
+                  {renderItem(item, index)}
+                </div>
               ))}
             </div>
           ))}

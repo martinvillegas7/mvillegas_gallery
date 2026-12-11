@@ -164,7 +164,7 @@ const CategoryGallery = ({
                 <button
                   onClick={() => setSelectedIndex(index)}
                   className="block w-full group cursor-pointer"
-                  aria-label={`Ver foto ${index + 1} en grande`}
+                  aria-label={locale === "en" ? `View photo ${index + 1} larger` : `Ver foto ${index + 1} en grande`}
                 >
                   <img
                     src={optimizedSrc(photo.src, 1080)}
