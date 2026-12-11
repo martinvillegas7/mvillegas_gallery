@@ -6,6 +6,7 @@ import { getDictionary } from "@/lib/i18n";
 import { BUTTON_LIGHT } from "@/components/whatsapp-button";
 import { instagramProfileUrl, type TextProps } from "@/lib/site-content-types";
 import { EditableParagraphs, EditableText } from "@/components/admin/edit-mode";
+import { Instagram } from "lucide-react";
 
 type AboutProps = {
   title: TextProps;
@@ -59,6 +60,7 @@ const About = ({ title, text, instagram }: AboutProps) => {
               rel="noopener noreferrer"
               className={BUTTON_LIGHT}
             >
+              <Instagram size={18} strokeWidth={1.7} aria-hidden="true" />
               {t.instagram}
             </a>
           </div>

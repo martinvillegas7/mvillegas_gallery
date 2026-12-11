@@ -22,6 +22,8 @@ export type SiteContent = {
   // Fotos elegidas con el lápiz. Clave = lugar de la web (p. ej. "hero-1",
   // "card-eventos"); valor = pathname de la foto en el Blob.
   photos: Record<string, string>;
+  // Listas de fotos elegidas con el lápiz (p. ej. "portfolio-todos"), en orden.
+  lists: Record<string, string[]>;
   updatedAt: number;
 };
 
@@ -45,6 +47,7 @@ También cubro eventos y viajo con la cámara: celebraciones, desfiles, ciudades
   },
   texts: {},
   photos: {},
+  lists: {},
   updatedAt: 0,
 };
 
@@ -101,8 +104,18 @@ export function mergeSiteContent(raw: unknown): SiteContent {
     },
     texts: parseStringMap(data.texts),
     photos: parseStringMap(data.photos),
+    lists: parseListMap(data.lists),
     updatedAt: typeof data.updatedAt === "number" ? data.updatedAt : 0,
   };
+}
+
+function parseListMap(value: unknown): Record<string, string[]> {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, list]) =>
+      Array.isArray(list) ? [[key, list.filter((item): item is string => typeof item === "string")]] : [],
+    ),
+  );
 }
 
 function parseStringMap(value: unknown): Record<string, string> {

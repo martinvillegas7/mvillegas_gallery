@@ -1,3 +1,4 @@
+import { Instagram } from "lucide-react";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import { listAllCategoryImages } from "@/lib/images";
@@ -52,6 +53,7 @@ export default async function PrintsPage({ locale }: { locale: Locale }) {
                 rel="noopener noreferrer"
                 className={BUTTON_LIGHT}
               >
+                <Instagram size={18} strokeWidth={1.7} aria-hidden="true" />
                 {t.instagram}
               </a>
             </div>

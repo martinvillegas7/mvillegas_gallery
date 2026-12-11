@@ -10,6 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
+import { usePathname } from "next/navigation";
 import { Check, Images, LogOut, Pencil, RotateCcw, Settings, X } from "lucide-react";
 import {
   adminFetch,
@@ -57,6 +58,24 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     void checkAdminSession().then(setIsAdmin);
   }, []);
 
+  // Con sesión de admin, la dirección lleva "?admin" y la pestaña del
+  // navegador dice "Admin", para saber siempre que estás en modo admin.
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!isAdmin) return;
+    const mark = () => {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has("admin")) {
+        url.searchParams.set("admin", "");
+        window.history.replaceState(window.history.state, "", url.toString().replace("admin=", "admin"));
+      }
+      if (!document.title.startsWith("✏️ Admin")) document.title = `✏️ Admin · ${document.title}`;
+    };
+    mark();
+    const timer = window.setTimeout(mark, 300);
+    return () => window.clearTimeout(timer);
+  }, [isAdmin, pathname]);
+
   const setEditing = useCallback((value: boolean) => {
     sessionStorage.setItem(EDITING_KEY, value ? "1" : "0");
     setEditingState(value);
@@ -65,7 +84,9 @@ export function AdminProvider({ children }: { children: ReactNode }) {
   const logout = useCallback(() => {
     sessionStorage.removeItem(EDITING_KEY);
     setIsAdmin(false);
-    void logoutAdmin().then(() => window.location.reload());
+    const url = new URL(window.location.href);
+    url.searchParams.delete("admin");
+    void logoutAdmin().then(() => window.location.replace(url.toString()));
   }, []);
 
   return (
@@ -513,6 +534,7 @@ function AdminBar() {
   return (
     <>
       <div className="fixed left-3 sm:left-5 bottom-3 sm:bottom-5 z-[90] flex items-center gap-1 rounded-full bg-[#141414] text-white p-1.5 shadow-[0_12px_32px_-10px_rgba(0,0,0,0.6)] font-sans text-sm">
+        <span className="hidden sm:inline pl-3 pr-1 text-[11px] uppercase tracking-[0.18em] text-white/60">Admin</span>
         <button
           type="button"
           onClick={() => setEditing(!editing)}
@@ -592,6 +614,185 @@ function SettingsModal({ onClose }: { onClose: () => void }) {
         <button type="button" disabled={!loaded || saving} onClick={() => void save()} className={BTN_DARK}>
           <Check size={15} /> {saving ? "Guardando…" : "Guardar"}
         </button>
+      </div>
+    </Modal>
+  );
+}
+
+// ---------- Listas de fotos (pestañas del portafolio) ----------
+
+export function EditPhotoListButton({
+  listKey,
+  current,
+  label,
+  defaultCategory,
+}: {
+  listKey: string;
+  current: string[];
+  label: string;
+  defaultCategory?: GalleryCategory;
+}) {
+  const { editing } = useAdmin();
+  const [open, setOpen] = useState(false);
+  if (!editing) return null;
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        className="inline-flex items-center gap-2 rounded-full bg-[#141414] text-white pl-3 pr-4 py-2 text-sm shadow-[0_6px_16px_-6px_rgba(0,0,0,0.6)] cursor-pointer font-sans not-italic normal-case tracking-normal"
+      >
+        <Pencil size={14} /> {label}
+      </button>
+      {open ? (
+        <PhotoListEditor listKey={listKey} current={current} defaultCategory={defaultCategory} onClose={() => setOpen(false)} />
+      ) : null}
+    </>
+  );
+}
+
+function PhotoListEditor({
+  listKey,
+  current,
+  defaultCategory,
+  onClose,
+}: {
+  listKey: string;
+  current: string[];
+  defaultCategory?: GalleryCategory;
+  onClose: () => void;
+}) {
+  const [selected, setSelected] = useState<string[]>(current);
+  const [category, setCategory] = useState<GalleryCategory>(defaultCategory ?? categoryOf(current[0] ?? null) ?? "eventos");
+  const [byCategory, setByCategory] = useState<Partial<Record<GalleryCategory, GalleryImage[]>>>({});
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+
+  // Se cargan todas las galerías para poder mostrar las miniaturas elegidas.
+  useEffect(() => {
+    let cancelled = false;
+    for (const item of GALLERY_CATEGORIES) {
+      fetch(`/api/images?category=${item}`, { cache: "no-store" })
+        .then((response) => response.json())
+        .then((data: unknown) => {
+          if (!cancelled) setByCategory((prev) => ({ ...prev, [item]: parseGalleryImages(data) }));
+        })
+        .catch(() => {
+          if (!cancelled) setError("No se pudieron cargar algunas fotos.");
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const all = Object.values(byCategory).flat() as GalleryImage[];
+  const find = (pathname: string) => all.find((image) => image.pathname === pathname);
+  const toggle = (pathname: string) =>
+    setSelected((list) => (list.includes(pathname) ? list.filter((item) => item !== pathname) : [...list, pathname]));
+  const move = (index: number, direction: -1 | 1) =>
+    setSelected((list) => {
+      const target = index + direction;
+      if (target < 0 || target >= list.length) return list;
+      const next = [...list];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+
+  const save = async (list: string[] | null) => {
+    setSaving(true);
+    setError("");
+    const failed = await patchContent({ lists: { [listKey]: list } });
+    if (failed) {
+      setError(failed);
+      setSaving(false);
+      return;
+    }
+    reloadSoon();
+  };
+
+  const images = byCategory[category];
+
+  return (
+    <Modal title="Elegir fotos" onClose={onClose} wide>
+      <p className="text-sm text-muted-foreground mb-3">
+        Elegidas ({selected.length}) en el orden en que salen. Toca una foto de abajo para agregarla o quitarla.
+      </p>
+      <div className="flex flex-wrap gap-2 mb-6 min-h-24">
+        {selected.length === 0 ? <p className="text-sm text-muted-foreground">Ninguna todavía.</p> : null}
+        {selected.map((pathname, index) => {
+          const image = find(pathname);
+          return (
+            <div key={pathname} className="relative w-20 sm:w-24">
+              <div className="relative aspect-[4/5] rounded-lg overflow-hidden bg-muted">
+                {image ? <img src={optimizedSrc(image.src, 640)} alt="" className="absolute inset-0 w-full h-full object-cover" /> : null}
+                <span className="absolute top-1 left-1 text-[11px] bg-black/70 text-white rounded-full px-1.5">{index + 1}</span>
+                <button
+                  type="button"
+                  onClick={() => toggle(pathname)}
+                  aria-label="Quitar"
+                  className="absolute top-1 right-1 w-5 h-5 rounded-full bg-white/90 text-foreground flex items-center justify-center cursor-pointer"
+                >
+                  <X size={12} />
+                </button>
+              </div>
+              <div className="flex justify-between mt-1">
+                <button type="button" onClick={() => move(index, -1)} disabled={index === 0} className="px-2 text-sm disabled:opacity-30 cursor-pointer" aria-label="Mover antes">←</button>
+                <button type="button" onClick={() => move(index, 1)} disabled={index === selected.length - 1} className="px-2 text-sm disabled:opacity-30 cursor-pointer" aria-label="Mover después">→</button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex flex-wrap gap-2 mb-4">
+        {GALLERY_CATEGORIES.map((item) => (
+          <button
+            key={item}
+            type="button"
+            onClick={() => setCategory(item)}
+            className={`px-4 py-1.5 rounded-full text-sm border cursor-pointer ${
+              category === item ? "bg-foreground text-background border-foreground" : "border-border text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {GALLERY_CATEGORY_LABELS[item]}
+          </button>
+        ))}
+      </div>
+      {!images ? (
+        <p className="text-sm text-muted-foreground">Cargando fotos…</p>
+      ) : (
+        <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2 sm:gap-3 mb-6">
+          {images.map((image) => {
+            const position = selected.indexOf(image.pathname);
+            return (
+              <button
+                key={image.pathname}
+                type="button"
+                onClick={() => toggle(image.pathname)}
+                className={`relative aspect-[4/5] overflow-hidden rounded-xl cursor-pointer bg-muted ${position >= 0 ? "ring-4 ring-foreground" : "hover:opacity-85"}`}
+              >
+                <img src={optimizedSrc(image.src, 640)} alt={image.alt} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+                {position >= 0 ? (
+                  <span className="absolute top-2 right-2 min-w-7 h-7 px-1 rounded-full bg-foreground text-background text-sm flex items-center justify-center">
+                    {position + 1}
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {error ? <p className="text-sm text-red-600 mb-3" role="alert">{error}</p> : null}
+      <div className="sticky bottom-0 bg-background pt-3 flex flex-wrap items-center justify-between gap-3">
+        <button type="button" disabled={saving} onClick={() => void save(null)} className={BTN_LIGHT}>
+          <RotateCcw size={14} /> Volver a las automáticas
+        </button>
+        <div className="flex gap-2">
+          <button type="button" onClick={onClose} className={BTN_LIGHT}>Cancelar</button>
+          <button type="button" disabled={saving || selected.length === 0} onClick={() => void save(selected)} className={BTN_DARK}>
+            <Check size={15} /> {saving ? "Guardando…" : "Guardar"}
+          </button>
+        </div>
       </div>
     </Modal>
   );

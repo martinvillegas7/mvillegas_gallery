@@ -12,7 +12,7 @@ import { useLocale } from "@/components/use-locale";
 import { getDictionary } from "@/lib/i18n";
 import type { TextProps } from "@/lib/site-content-types";
 import { isGalleryCategory } from "@/lib/categories";
-import { EditableText, EditGalleryButton } from "@/components/admin/edit-mode";
+import { EditableText, EditGalleryButton, EditPhotoListButton } from "@/components/admin/edit-mode";
 
 export type PortfolioTab = {
   key: string;
@@ -72,11 +72,16 @@ export default function PortfolioTabs({
           </div>
         </ScrollReveal>
 
-        {isGalleryCategory(current.key) ? (
-          <div className="flex justify-end -mt-4 mb-6">
-            <EditGalleryButton category={current.key} />
-          </div>
-        ) : null}
+        <div className="flex flex-wrap justify-end gap-2 -mt-4 mb-6 empty:hidden">
+          <EditPhotoListButton
+            key={current.key}
+            listKey={`portfolio-${current.key}`}
+            current={current.photos.map((photo) => photo.pathname)}
+            label={`Elegir fotos de «${current.label}»`}
+            defaultCategory={isGalleryCategory(current.key) ? current.key : current.key === "mascotas" ? "eventos" : undefined}
+          />
+          {isGalleryCategory(current.key) ? <EditGalleryButton category={current.key} /> : null}
+        </div>
 
         <Masonry
           key={current.key}

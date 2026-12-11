@@ -73,6 +73,15 @@ export async function PATCH(request: NextRequest) {
     const content = await getSiteContent({ fresh: true });
     applyMap(content.texts, body.texts);
     applyMap(content.photos, body.photos);
+    if (isRecord(body.lists)) {
+      for (const [key, list] of Object.entries(body.lists)) {
+        if (key.length > 200) continue;
+        if (list === null) delete content.lists[key];
+        else if (Array.isArray(list)) {
+          content.lists[key] = list.filter((item): item is string => typeof item === "string").slice(0, 60);
+        }
+      }
+    }
     if (isRecord(body.contact)) {
       if (typeof body.contact.instagram === "string") content.contact.instagram = body.contact.instagram.trim();
       if (typeof body.contact.email === "string") content.contact.email = body.contact.email.trim();

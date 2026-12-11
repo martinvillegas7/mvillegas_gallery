@@ -88,28 +88,44 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     (file, index) => chosen(`prints-${index + 1}`) ?? galleries.naturaleza.find((image) => image.pathname.includes(file)) ?? null,
   );
 
+  // Fotos de cada pestaña del portafolio: las elegidas con el lápiz (en ese
+  // orden) o, si no hay, las primeras de cada galería.
+  const pickedList = (key: string) => {
+    const list = content.lists[`portfolio-${key}`];
+    if (!list) return null;
+    return list
+      .map((pathname) => allPhotos.find((image) => image.pathname === pathname))
+      .filter((image): image is GalleryImage => Boolean(image));
+  };
+
   // Eventos y retratos primero: es lo que se contrata en Medellín.
   const order = ["eventos", "retratos", "naturaleza", "viajes"] as const;
   const tabs: PortfolioTab[] = order.map((category) => ({
     key: category,
     label: t.categories[category],
     href: path(locale, category),
-    photos: galleries[category].slice(0, PORTFOLIO_PER_TAB),
+    photos: pickedList(category) ?? galleries[category].slice(0, PORTFOLIO_PER_TAB),
   }));
-  const pets = PETS.map((file) => galleries.eventos.find((image) => image.pathname.includes(`eventos/${file}`)))
-    .filter((image): image is GalleryImage => Boolean(image));
+  const pets =
+    pickedList("mascotas") ??
+    PETS.map((file) => galleries.eventos.find((image) => image.pathname.includes(`eventos/${file}`))).filter(
+      (image): image is GalleryImage => Boolean(image),
+    );
   if (pets.length > 0) {
     tabs.splice(2, 0, { key: "mascotas", label: t.portfolio.pets, href: null, photos: pets });
   }
-  await Promise.all(tabs.map(async (tab) => { tab.photos = await withSizes(tab.photos); }));
-  const all: GalleryImage[] = [];
-  for (let i = 0; all.length < 12 && i < PORTFOLIO_PER_TAB; i += 1) {
-    for (const tab of tabs) {
-      if (tab.key === "mascotas") continue;
-      if (tab.photos[i] && all.length < 12) all.push(tab.photos[i]);
+  let all = pickedList("todos");
+  if (!all) {
+    all = [];
+    for (let i = 0; all.length < 12 && i < PORTFOLIO_PER_TAB; i += 1) {
+      for (const tab of tabs) {
+        if (tab.key === "mascotas") continue;
+        if (tab.photos[i] && all.length < 12) all.push(tab.photos[i]);
+      }
     }
   }
   tabs.unshift({ key: "todos", label: t.portfolio.all, href: null, photos: all });
+  await Promise.all(tabs.map(async (tab) => { tab.photos = await withSizes(tab.photos); }));
 
   const portfolioTitle = tx("portfolio.title", `${t.portfolio.titleStart} *${t.portfolio.titleEm}*`);
 
