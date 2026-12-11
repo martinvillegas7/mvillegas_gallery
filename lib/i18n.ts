@@ -1,31 +1,34 @@
 import type { GalleryCategory } from "@/lib/categories";
 
-export const LOCALES = ["es", "en"] as const;
+export const LOCALES = ["es", "en", "fr"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const SITE_URL = "https://mvillegas-gallery.vercel.app";
 
 // Rutas de cada página en cada idioma. El español no lleva prefijo.
 export const ROUTES = {
-  home: { es: "/", en: "/en" },
-  naturaleza: { es: "/naturaleza", en: "/en/nature" },
-  retratos: { es: "/retratos", en: "/en/portraits" },
-  eventos: { es: "/eventos", en: "/en/events" },
-  viajes: { es: "/viajes", en: "/en/travel" },
-  impresiones: { es: "/impresiones", en: "/en/prints" },
-  contacto: { es: "/contacto", en: "/en/contact" },
+  home: { es: "/", en: "/en", fr: "/fr" },
+  naturaleza: { es: "/naturaleza", en: "/en/nature", fr: "/fr/nature" },
+  retratos: { es: "/retratos", en: "/en/portraits", fr: "/fr/portraits" },
+  eventos: { es: "/eventos", en: "/en/events", fr: "/fr/evenements" },
+  viajes: { es: "/viajes", en: "/en/travel", fr: "/fr/voyages" },
+  impresiones: { es: "/impresiones", en: "/en/prints", fr: "/fr/tirages" },
+  contacto: { es: "/contacto", en: "/en/contact", fr: "/fr/contact" },
 } as const;
 export type PageKey = keyof typeof ROUTES;
 
 export function localeFromPath(pathname: string | null | undefined): Locale {
-  return pathname === "/en" || pathname?.startsWith("/en/") ? "en" : "es";
+  for (const locale of ["en", "fr"] as const) {
+    if (pathname === `/${locale}` || pathname?.startsWith(`/${locale}/`)) return locale;
+  }
+  return "es";
 }
 
 export function path(locale: Locale, page: PageKey) {
   return ROUTES[page][locale];
 }
 
-// Ruta equivalente en el otro idioma (para el selector ES · EN).
+// Ruta equivalente en otro idioma (para el selector de idioma).
 export function translatePath(pathname: string, to: Locale): string {
   const from = localeFromPath(pathname);
   for (const page of Object.keys(ROUTES) as PageKey[]) {
@@ -36,7 +39,7 @@ export function translatePath(pathname: string, to: Locale): string {
 
 // Hash de una sección del inicio, que funciona desde cualquier página.
 export function homeSection(locale: Locale, id: string) {
-  return `${locale === "en" ? "/en" : "/"}#${id}`;
+  return `${ROUTES.home[locale]}#${id}`;
 }
 
 const es = {
@@ -259,13 +262,128 @@ const en: Dictionary = {
   contactPage: { metaTitle: "Contact · Martín Villegas", metaDescription: "Message me on WhatsApp or leave a message to book your photo session in Medellín." },
 };
 
+const fr: Dictionary = {
+  nav: { services: "Services", portfolio: "Portfolio", prints: "Tirages", about: "À propos", contact: "Contact", openMenu: "Ouvrir le menu", closeMenu: "Fermer le menu", language: "Langue" },
+  categories: { naturaleza: "Nature", retratos: "Portraits", eventos: "Événements", viajes: "Voyages" },
+  logoAlt: "Martín Villegas, photographe",
+  meta: {
+    homeTitle: "Martín Villegas · Photographe d'événements, de portraits et d'animaux à Medellín",
+    homeDescription: "Photographe à Medellín, en Colombie : événements privés et d'entreprise, portraits personnels et de marque, séances avec votre animal, nature et voyages.",
+    shareTitle: "Martín Villegas · Photographe à Medellín",
+    shareDescription: "Événements, portraits, animaux, nature et voyages. Medellín et Paris.",
+    ogAlt: "Martín Villegas, photographe à Medellín et à Paris",
+    siteName: "Martín Villegas Photographie",
+    ogLocale: "fr_FR",
+  },
+  hero: {
+    eyebrow: "Photographe · Medellín · Paris",
+    title: "Photographe d'événements, de portraits, de nature et d'*animaux* à Medellín.",
+    portfolio: "Voir le portfolio",
+    write: "M'écrire",
+  },
+  services: {
+    titleStart: "Ce que je",
+    titleEm: "photographie",
+    seePhotos: "Voir les photos",
+    items: {
+      eventos: { title: "Événements et marques", text: "Fêtes, lancements et conférences, et du contenu avec de vraies personnes pour les réseaux et les catalogues. Des photos naturelles, sans interrompre le moment." },
+      retratos: { title: "Portrait personnel et de marque", text: "Profils professionnels, entrepreneurs et artistes. En extérieur ou chez vous." },
+      mascotas: { title: "Séance avec votre animal", text: "Votre chien ou votre chat avec toute sa personnalité, au parc ou à la maison." },
+      naturaleza: { title: "Nature et voyages", text: "Pour les agences et les voyagistes qui veulent un photographe pendant leurs voyages : faune, paysages et les gens rencontrés en chemin." },
+    },
+  },
+  printsBand: {
+    eyebrow: "Tirages",
+    titleStart: "La nature sur votre",
+    titleEm: "mur",
+    text: "Tirages signés de mes photos de faune et de voyage. Livraison en Colombie et en Europe.",
+    cta: "Voir les tirages",
+  },
+  portfolio: { titleStart: "Portfolio", titleEm: "éditorial", all: "Tout", pets: "Animaux", filter: "Filtrer le portfolio", seeAll: (label: string) => `Voir toute la galerie ${label.toLowerCase()}`, photo: (label: string, n: number) => `${label}, photo ${n}` },
+  about: { title: "À propos", photoAlt: "Martín Villegas, photographe", instagram: "Voir mon Instagram" },
+  contact: {
+    eyebrow: "Contact",
+    titleStart: "Vous avez une",
+    titleEm: "date",
+    titleEnd: "en tête ?",
+    line: "Écrivez-moi, on fixe une date et vous recevez vos photos dans une galerie privée.",
+    whatsapp: "M'écrire sur WhatsApp",
+    formTitle: "Ou laissez-moi un message",
+    name: "Nom",
+    namePh: "Votre nom",
+    email: "E-mail",
+    emailPh: "vous@email.com",
+    phone: "WhatsApp",
+    optional: "(facultatif)",
+    phonePh: "+33 6 00 00 00 00",
+    topic: "C'est à quel sujet ?",
+    topics: ["Événement", "Portrait", "Animaux", "Nature et voyages", "Tirages", "Autre"],
+    message: "Message",
+    messagePh: "Date, lieu et ce que vous avez en tête",
+    send: "Envoyer le message",
+    sending: "Envoi…",
+    sentTitle: "Message envoyé !",
+    sentText: "Merci de m'avoir écrit. Je vous réponds très vite par e-mail.",
+    sendAnother: "Envoyer un autre message",
+    error: "Le message n'a pas pu être envoyé. Réessayez ou écrivez-moi sur WhatsApp.",
+    openedWhatsapp: "WhatsApp s'est ouvert avec votre message prêt à envoyer.",
+    waGreeting: (name: string) => `Bonjour Martín, je suis ${name}.`,
+    waEmail: "E-mail",
+    waPhone: "WhatsApp",
+  },
+  whatsappDefault: "Bonjour Martín, j'ai vu votre site et j'aimerais vous parler.",
+  footer: { galleries: "Galeries", talk: "Parlons-en", place: "Medellín, Colombie", whatsappLabel: "M'écrire sur WhatsApp" },
+  gallery: {
+    titles: { naturaleza: "Nature", retratos: "Portraits", eventos: "Événements", viajes: "Voyages et architecture" },
+    descriptions: {
+      naturaleza: "Faune, flore et vie sauvage photographiées dans leur milieu naturel.",
+      retratos: "Moments forts et regards sincères : des personnes saisies avec authenticité et émotion.",
+      eventos: "Fêtes, défilés et rencontres. Je photographie ce qui se passe sans l'interrompre.",
+      viajes: "Villes, châteaux et rues découverts en voyage.",
+    },
+    all: "Tout",
+    filter: "Filtrer les photos",
+    loading: "Chargement des images...",
+    emptyFilter: "Aucune photo avec ce mot-clé.",
+    empty: "D'autres photos arrivent bientôt dans cette catégorie.",
+    viewer: "Visionneuse de photos",
+    close: "Fermer",
+    prev: "Photo précédente",
+    next: "Photo suivante",
+    tags: { Aves: "Oiseaux", "Mamíferos": "Mammifères", Paisajes: "Paysages", Reptiles: "Reptiles", Insectos: "Insectes" },
+  },
+  prints: {
+    metaTitle: "Tirages · Martín Villegas",
+    metaDescription: "Tirages signés des photos de nature et de voyage de Martín Villegas. Livraison en Colombie et en Europe.",
+    eyebrow: "Tirages",
+    title: "Une photo sur votre mur.",
+    intro: "Toutes les photos du site peuvent être commandées en tirage signé. Livraison en Colombie et en Europe.",
+    steps: [
+      { title: "Choisissez la photo", text: "Dans n'importe quelle galerie. Gardez le lien ou faites une capture d'écran." },
+      { title: "Écrivez-moi", text: "Dites-moi la photo, le format approximatif et la ville de livraison." },
+      { title: "Je l'imprime et je l'envoie", text: "Je vous indique le prix et le délai. Chaque tirage est signé." },
+    ],
+    order: "Commander un tirage",
+    instagram: "M'écrire sur Instagram",
+    photoAlt: "Photo de nature disponible en tirage",
+    whatsappMessage: "Bonjour Martín, je suis intéressé(e) par un tirage d'une de vos photos.",
+  },
+  contactPage: { metaTitle: "Contact · Martín Villegas", metaDescription: "Écrivez-moi sur WhatsApp ou laissez-moi un message pour organiser votre séance photo à Medellín." },
+};
+
 export const ABOUT_TEXT_EN = `I'm Martín, a photographer with a passion for nature, portraits and travel. I love observing, waiting and capturing life in its own setting: birds in full flight, the stillness of a landscape at dawn, or that fleeting moment when an animal lets its personality show.
 
 I'm also drawn to photographing people, freezing special moments and putting into images what is sometimes hard to put into words: a spontaneous smile, a sincere look, a gesture that says more than a thousand words.
 
 I also cover events and travel with my camera: celebrations, parades, cities and châteaux. I look for honest images that carry emotion and stay in your memory.`;
 
-const DICTIONARIES: Record<Locale, Dictionary> = { es, en };
+export const ABOUT_TEXT_FR = `Je suis Martín, photographe passionné de nature, de portraits et de voyages. J'aime observer, attendre et saisir la vie dans son propre décor : des oiseaux en plein vol, le calme d'un paysage à l'aube ou cet instant fugace où un animal laisse voir sa personnalité.
+
+J'aime aussi photographier les gens, figer des moments importants et mettre en images ce qui est parfois difficile à dire avec des mots : un sourire spontané, un regard sincère, un geste qui en dit plus que mille mots.
+
+Je couvre aussi des événements et des voyages avec mon appareil : fêtes, défilés, villes et châteaux. Je cherche des images honnêtes, qui transmettent une émotion et restent en mémoire.`;
+
+const DICTIONARIES: Record<Locale, Dictionary> = { es, en, fr };
 
 export function getDictionary(locale: Locale): Dictionary {
   return DICTIONARIES[locale];

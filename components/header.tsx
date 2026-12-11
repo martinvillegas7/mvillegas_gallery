@@ -6,9 +6,39 @@ import { usePathname } from "next/navigation";
 import { Check, Globe, Menu, X } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
 import { BUTTON_DARK } from "@/components/whatsapp-button";
-import { getDictionary, homeSection, localeFromPath, path, translatePath, type Locale } from "@/lib/i18n";
+import { getDictionary, homeSection, LOCALES, localeFromPath, path, translatePath, type Locale } from "@/lib/i18n";
 
-const LANGUAGE_NAMES: Record<Locale, string> = { es: "Español", en: "English" };
+const LANGUAGE_NAMES: Record<Locale, string> = { es: "Español", en: "English", fr: "Français" };
+
+// Banderas dibujadas en SVG (los emojis de bandera no se ven en Windows y la
+// de Inglaterra falla en muchos teléfonos): Colombia, Inglaterra y Francia.
+function Flag({ locale }: { locale: Locale }) {
+  return (
+    <svg viewBox="0 0 30 20" width="21" height="14" aria-hidden="true" className="shrink-0 rounded-[3px] ring-1 ring-black/10">
+      {locale === "es" && (
+        <>
+          <rect width="30" height="10" fill="#FCD116" />
+          <rect y="10" width="30" height="5" fill="#003893" />
+          <rect y="15" width="30" height="5" fill="#CE1126" />
+        </>
+      )}
+      {locale === "en" && (
+        <>
+          <rect width="30" height="20" fill="#FFFFFF" />
+          <rect x="12.5" width="5" height="20" fill="#CE1124" />
+          <rect y="7.5" width="30" height="5" fill="#CE1124" />
+        </>
+      )}
+      {locale === "fr" && (
+        <>
+          <rect width="10" height="20" fill="#002654" />
+          <rect x="10" width="10" height="20" fill="#FFFFFF" />
+          <rect x="20" width="10" height="20" fill="#CE1126" />
+        </>
+      )}
+    </svg>
+  );
+}
 
 // Selector de idioma: un globo que abre la lista de idiomas.
 function LanguageSwitch({ pathname }: { pathname: string }) {
@@ -46,11 +76,15 @@ function LanguageSwitch({ pathname }: { pathname: string }) {
         <Globe size={19} strokeWidth={1.6} />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-2 min-w-36 rounded-2xl bg-background border border-border shadow-[0_12px_32px_-12px_rgba(20,20,20,0.3)] p-1.5 z-50">
-          {(["es", "en"] as Locale[]).map((locale) =>
+        <div className="absolute right-0 top-full mt-2 min-w-44 rounded-2xl bg-background border border-border shadow-[0_12px_32px_-12px_rgba(20,20,20,0.3)] p-1.5 z-50">
+          {LOCALES.map((locale) =>
             locale === current ? (
               <span key={locale} className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl text-sm font-medium bg-foreground/5" aria-current="true">
-                {LANGUAGE_NAMES[locale]} <Check size={15} />
+                <span className="flex items-center gap-2.5">
+                  <Flag locale={locale} />
+                  {LANGUAGE_NAMES[locale]}
+                </span>
+                <Check size={15} />
               </span>
             ) : (
               <a
@@ -58,8 +92,9 @@ function LanguageSwitch({ pathname }: { pathname: string }) {
                 href={translatePath(pathname, locale)}
                 hrefLang={locale}
                 lang={locale}
-                className="block px-3 py-2 rounded-xl text-sm text-foreground/80 hover:text-foreground hover:bg-foreground/5 transition-colors"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-sm text-foreground/80 hover:text-foreground hover:bg-foreground/5 transition-colors"
               >
+                <Flag locale={locale} />
                 {LANGUAGE_NAMES[locale]}
               </a>
             ),

@@ -11,7 +11,7 @@ import { listAllCategoryImages } from "@/lib/images";
 import { withSizes } from "@/lib/image-size";
 import { getSiteContent } from "@/lib/site-content";
 import { pickPhoto } from "@/lib/pick-photo";
-import { ABOUT_TEXT_EN, getDictionary, path, type Locale } from "@/lib/i18n";
+import { ABOUT_TEXT_EN, ABOUT_TEXT_FR, getDictionary, path, type Locale } from "@/lib/i18n";
 import type { GalleryImage } from "@/lib/gallery-types";
 
 const PORTFOLIO_PER_TAB = 9;
@@ -110,7 +110,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
       </Suspense>
       <PrintsBand photos={printPhotos} locale={locale} />
       <Testimonials />
-      <About text={locale === "en" ? ABOUT_TEXT_EN : content.about.text} instagram={content.contact.instagram} />
+      <About text={{ es: content.about.text, en: ABOUT_TEXT_EN, fr: ABOUT_TEXT_FR }[locale]} instagram={content.contact.instagram} />
       <Footer locale={locale} />
     </main>
   );
