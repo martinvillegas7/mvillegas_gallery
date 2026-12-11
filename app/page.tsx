@@ -1,6 +1,6 @@
 import Header from "@/components/header";
 import Hero from "@/components/hero";
-import Services, { PRICE_PENDING, type Service } from "@/components/services";
+import Services, { type Service } from "@/components/services";
 import Steps from "@/components/steps";
 import PortfolioTabs, { type PortfolioTab } from "@/components/portfolio-tabs";
 import Testimonials from "@/components/testimonials";
@@ -31,34 +31,30 @@ export default async function Home() {
     {
       title: "Eventos sociales y corporativos",
       text: "Cumpleaños, lanzamientos, conferencias y celebraciones. Fotos naturales, sin interrumpir lo que pasa.",
-      price: PRICE_PENDING,
       photo: pickPhoto(galleries, "eventos", "eventos/dsc6360"),
       alt: "Invitada riendo en un evento",
-      message: "Hola Martín, quiero cotizar fotos para un evento.",
+      href: "/eventos",
     },
     {
       title: "Retrato personal y de marca",
       text: "Perfil profesional, emprendedores y artistas. En exteriores o en tu espacio.",
-      price: PRICE_PENDING,
       photo: pickPhoto(galleries, "retratos", "retratos/1c898c8c"),
       alt: "Retrato en blanco y negro de un bartender",
-      message: "Hola Martín, quiero cotizar una sesión de retrato.",
+      href: "/retratos",
     },
     {
       title: "Sesión con tu mascota",
       text: "Tu perro o tu gato con toda su personalidad, en el parque o en casa.",
-      price: PRICE_PENDING,
       photo: pickPhoto(galleries, "eventos", "eventos/dsc07818"),
       alt: "Corgi en brazos de su dueña",
-      message: "Hola Martín, quiero cotizar una sesión con mi mascota.",
+      href: "/eventos",
     },
     {
       title: "Contenido para marcas",
       text: "Lookbooks, street style y fotos de producto con gente real para redes y catálogos.",
-      price: PRICE_PENDING,
       photo: pickPhoto(galleries, "eventos", "eventos/dsc6934"),
       alt: "Mujer con blazer blanco en Paris Fashion Week",
-      message: "Hola Martín, quiero cotizar contenido para mi marca.",
+      href: "/eventos",
     },
   ];
 

@@ -1,9 +1,9 @@
 import ScrollReveal from "@/components/scroll-reveal";
 
 const STEPS = [
-  { title: "Cotiza", text: "Escríbeme por WhatsApp con la fecha, el lugar y la idea. Te respondo con una propuesta." },
-  { title: "Sesión", text: "Nos vemos en el lugar y hora acordados. Yo me encargo de que te sientas cómodo frente a la cámara." },
-  { title: "Entrega", text: "Recibes tus fotos editadas en una galería privada, listas para descargar y compartir." },
+  { title: "Hablamos", text: "Me cuentas la fecha, el lugar y la idea, y te propongo cómo hacerlo." },
+  { title: "La sesión", text: "Nos vemos en el lugar y hora acordados. Yo me encargo de que te sientas cómodo frente a la cámara." },
+  { title: "Tus fotos", text: "Recibes tus fotos editadas en una galería privada, listas para descargar y compartir." },
 ];
 
 export default function Steps() {
@@ -12,7 +12,7 @@ export default function Steps() {
       <div className="max-w-[1440px] mx-auto border-t border-border pt-16 md:pt-20">
         <ScrollReveal>
           <h2 className="font-serif text-4xl md:text-[56px] leading-none mb-12 md:mb-16">
-            Así de <em className="italic">fácil</em>
+            Cómo <em className="italic">trabajo</em>
           </h2>
         </ScrollReveal>
         <ol className="grid grid-cols-1 md:grid-cols-3 gap-10 md:gap-12">

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { Instagram } from "lucide-react";
 import { GALLERY_CATEGORIES, GALLERY_CATEGORY_LABELS } from "@/lib/categories";
-import WhatsappFloat from "@/components/whatsapp-float";
 
 const Footer = () => {
   return (
@@ -53,7 +52,6 @@ const Footer = () => {
           © {new Date().getFullYear()} Martín Villegas
         </p>
       </div>
-      <WhatsappFloat />
     </footer>
   );
 };

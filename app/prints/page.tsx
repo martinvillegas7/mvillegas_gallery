@@ -5,6 +5,7 @@ import { listCategoryImages } from "@/lib/images";
 import { getSiteContent } from "@/lib/site-content";
 import { instagramProfileUrl } from "@/lib/site-content-types";
 import { focalPointStyle } from "@/lib/gallery-types";
+import { BUTTON_DARK, BUTTON_LIGHT } from "@/components/whatsapp-button";
 import { optimizedSrc, optimizedSrcSet, photoAlt } from "@/lib/optimized-image";
 
 export const revalidate = 300;
@@ -65,7 +66,7 @@ export default async function PrintsPage() {
             <div className="flex flex-wrap gap-3">
               <Link
                 href="/contacto"
-                className="px-7 py-3.5 bg-foreground text-background text-sm hover:opacity-85 transition-opacity"
+                className={BUTTON_DARK}
               >
                 Pedir un print
               </Link>
@@ -73,13 +74,13 @@ export default async function PrintsPage() {
                 href={instagramProfileUrl(content.contact.instagram)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-7 py-3.5 border border-foreground text-sm hover:bg-foreground hover:text-background transition-colors"
+                className={BUTTON_LIGHT}
               >
                 Escríbeme por Instagram
               </a>
             </div>
           </div>
-          <div className="relative aspect-[4/5] bg-muted overflow-hidden">
+          <div className="relative aspect-[4/5] bg-muted overflow-hidden rounded-2xl">
             {photo && (
               <img
                 src={optimizedSrc(photo.src, 1080)}

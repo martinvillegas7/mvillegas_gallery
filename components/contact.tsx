@@ -115,7 +115,7 @@ const Contact = ({
                   value={formData.name}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-3 bg-white border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300"
+                  className="w-full px-4 py-3 bg-white border border-border rounded-[12px] text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300"
                   placeholder="Escribe tu nombre aquí"
                 />
               </div>
@@ -134,7 +134,7 @@ const Contact = ({
                   value={formData.email}
                   onChange={handleChange}
                   required
-                  className="w-full px-4 py-3 bg-white border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300"
+                  className="w-full px-4 py-3 bg-white border border-border rounded-[12px] text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300"
                   placeholder="tu@email.com"
                 />
               </div>
@@ -153,20 +153,20 @@ const Contact = ({
                   onChange={handleChange}
                   required
                   rows={5}
-                  className="w-full px-4 py-3 bg-white border border-border text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300 resize-none"
+                  className="w-full px-4 py-3 bg-white border border-border rounded-[12px] text-foreground placeholder-muted-foreground focus:outline-none focus:border-foreground transition-colors duration-300 resize-none"
                   placeholder="Cuéntame sobre tu proyecto..."
                 />
               </div>
 
               <button
                 type="submit"
-                className="px-8 py-3.5 bg-foreground text-background text-sm hover:opacity-85 transition-opacity duration-300 cursor-pointer"
+                className="px-8 py-3.5 rounded-full shadow-[0_6px_20px_-8px_rgba(20,20,20,0.55)] bg-foreground text-background text-sm hover:opacity-85 transition-opacity duration-300 cursor-pointer"
               >
                 Enviar mensaje
               </button>
 
               {submitted && (
-                <div className="p-4 border border-border text-muted-foreground text-center text-sm">
+                <div className="p-4 border border-border rounded-[12px] text-muted-foreground text-center text-sm">
                   Se abrió tu correo con el mensaje listo. Solo dale enviar.
                 </div>
               )}

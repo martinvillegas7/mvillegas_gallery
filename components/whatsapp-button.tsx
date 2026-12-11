@@ -1,12 +1,6 @@
 import Link from "next/link";
 import { isExternalHref, whatsappHref } from "@/lib/contact-links";
 
-type WhatsappButtonProps = {
-  label?: string;
-  message?: string;
-  className?: string;
-};
-
 export function WhatsappIcon({ size = 18 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -15,13 +9,28 @@ export function WhatsappIcon({ size = 18 }: { size?: number }) {
   );
 }
 
+// Estilos de botón compartidos: píldora con sombra suave.
+export const BUTTON_BASE =
+  "inline-flex items-center justify-center gap-2 rounded-full px-6 py-3 text-sm font-medium transition-all duration-300 hover:-translate-y-0.5";
+export const BUTTON_DARK = `${BUTTON_BASE} bg-foreground text-background shadow-[0_6px_20px_-8px_rgba(20,20,20,0.55)] hover:shadow-[0_10px_24px_-8px_rgba(20,20,20,0.6)]`;
+export const BUTTON_LIGHT = `${BUTTON_BASE} bg-white/70 text-foreground border border-foreground/15 shadow-[0_4px_16px_-8px_rgba(20,20,20,0.25)] hover:bg-white hover:shadow-[0_8px_22px_-8px_rgba(20,20,20,0.3)]`;
+export const BUTTON_WHATSAPP = `${BUTTON_BASE} bg-whatsapp text-white shadow-[0_6px_20px_-8px_rgba(31,122,77,0.7)] hover:shadow-[0_10px_24px_-8px_rgba(31,122,77,0.75)]`;
+
+type WhatsappButtonProps = {
+  label?: string;
+  message?: string;
+  variant?: "whatsapp" | "light";
+  className?: string;
+};
+
 export default function WhatsappButton({
-  label = "Cotiza por WhatsApp",
+  label = "Escríbeme por WhatsApp",
   message,
+  variant = "whatsapp",
   className = "",
 }: WhatsappButtonProps) {
   const href = whatsappHref(message);
-  const classes = `inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-whatsapp text-white text-sm font-medium hover:opacity-90 transition-opacity ${className}`;
+  const classes = `${variant === "whatsapp" ? BUTTON_WHATSAPP : BUTTON_LIGHT} ${className}`;
   return isExternalHref(href) ? (
     <a href={href} target="_blank" rel="noopener noreferrer" className={classes}>
       <WhatsappIcon /> {label}

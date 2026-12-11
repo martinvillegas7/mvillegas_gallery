@@ -12,7 +12,7 @@ type PhotoProps = {
 // Foto que llena su caja (object-cover) respetando el punto focal de /admin.
 export default function Photo({ photo, alt, sizes, className = "", priority = false }: PhotoProps) {
   return (
-    <div className={`relative overflow-hidden bg-muted ${className}`}>
+    <div className={`relative overflow-hidden rounded-2xl bg-muted ${className}`}>
       {photo && (
         <img
           src={optimizedSrc(photo.src, 1080)}

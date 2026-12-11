@@ -5,14 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
 import BrandLogo from "@/components/brand-logo";
-import WhatsappButton from "@/components/whatsapp-button";
+import { BUTTON_DARK } from "@/components/whatsapp-button";
 
 const navItems = [
   { label: "Servicios", href: "/#servicios" },
   { label: "Portafolio", href: "/#portafolio" },
   { label: "Cómo trabajo", href: "/#como-trabajo" },
   { label: "Sobre mí", href: "/#about" },
-  { label: "Contacto", href: "/contacto" },
 ];
 
 const Header = () => {
@@ -37,7 +36,9 @@ const Header = () => {
                 {item.label}
               </Link>
             ))}
-            <WhatsappButton label="Agenda por WhatsApp" className="!py-2.5 !px-4" />
+            <Link href="/contacto" className={`${BUTTON_DARK} !py-2.5 !px-5`}>
+              Contacto
+            </Link>
           </nav>
 
           <button
@@ -62,7 +63,9 @@ const Header = () => {
                 {item.label}
               </Link>
             ))}
-            <WhatsappButton label="Agenda por WhatsApp" className="w-full mt-3" />
+            <Link href="/contacto" onClick={() => setMobileMenuOpen(false)} className={`${BUTTON_DARK} w-full mt-3`}>
+              Contacto
+            </Link>
           </nav>
         )}
       </div>

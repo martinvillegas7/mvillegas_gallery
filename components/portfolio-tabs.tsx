@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Masonry from "@/components/masonry";
+import { BUTTON_LIGHT } from "@/components/whatsapp-button";
 import ScrollReveal from "@/components/scroll-reveal";
 import type { GalleryImage } from "@/lib/gallery-types";
 import { optimizedSrc, optimizedSrcSet, photoAlt } from "@/lib/optimized-image";
@@ -35,10 +36,10 @@ export default function PortfolioTabs({ tabs }: { tabs: PortfolioTab[] }) {
                   role="tab"
                   aria-selected={tab.key === current.key}
                   onClick={() => setActive(tab.key)}
-                  className={`px-4 py-2 text-[13px] uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
+                  className={`px-4 py-2 rounded-full text-[13px] uppercase tracking-[0.12em] border transition-all cursor-pointer ${
                     tab.key === current.key
-                      ? "bg-foreground text-background border-foreground"
-                      : "border-border text-foreground/75 hover:border-foreground hover:text-foreground"
+                      ? "bg-foreground text-background border-foreground shadow-[0_6px_16px_-8px_rgba(20,20,20,0.5)]"
+                      : "border-border bg-white/50 text-foreground/75 hover:border-foreground/40 hover:text-foreground"
                   }`}
                 >
                   {tab.label}
@@ -58,7 +59,7 @@ export default function PortfolioTabs({ tabs }: { tabs: PortfolioTab[] }) {
               srcSet={optimizedSrcSet(photo.src)}
               sizes="(min-width: 1024px) 33vw, 50vw"
               alt={photoAlt(photo.alt, `${current.label}, foto ${index + 1}`)}
-              className="w-full h-auto block"
+              className="w-full h-auto block rounded-2xl"
               loading="lazy"
             />
           )}
@@ -68,7 +69,7 @@ export default function PortfolioTabs({ tabs }: { tabs: PortfolioTab[] }) {
           <div className="flex justify-center mt-10">
             <Link
               href={current.href}
-              className="px-7 py-3.5 border border-foreground text-sm font-medium hover:bg-foreground hover:text-background transition-colors"
+              className={BUTTON_LIGHT}
             >
               Ver toda la galería de {current.label.toLowerCase()}
             </Link>

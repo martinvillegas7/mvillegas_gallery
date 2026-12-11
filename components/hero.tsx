@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Photo from "@/components/photo";
-import WhatsappButton from "@/components/whatsapp-button";
+import WhatsappButton, { BUTTON_DARK } from "@/components/whatsapp-button";
 import type { GalleryImage } from "@/lib/gallery-types";
 
 type HeroProps = {
@@ -24,13 +24,10 @@ const Hero = ({ main, side }: HeroProps) => {
             galería privada, lista para compartir.
           </p>
           <div className="flex flex-wrap gap-3 mb-10">
-            <WhatsappButton />
-            <Link
-              href="#servicios"
-              className="inline-flex items-center px-6 py-3.5 border border-foreground text-sm font-medium hover:bg-foreground hover:text-background transition-colors"
-            >
-              Ver servicios
+            <Link href="#portafolio" className={BUTTON_DARK}>
+              Ver portafolio
             </Link>
+            <WhatsappButton label="Escríbeme" variant="light" />
           </div>
           <p className="text-xs uppercase tracking-[0.2em] text-muted-foreground border-t border-border pt-5">
             Street style en Paris Fashion Week · Fauna en Uganda y Tanzania

@@ -127,7 +127,7 @@ const CategoryGallery = ({
                       type="button"
                       aria-pressed={isActive}
                       onClick={() => setActiveTag(value)}
-                      className={`px-4 py-1.5 text-sm border transition-colors duration-300 cursor-pointer ${
+                      className={`px-4 py-1.5 rounded-full text-sm border transition-colors duration-300 cursor-pointer ${
                         isActive
                           ? "bg-foreground text-background border-foreground"
                           : "border-border text-muted-foreground hover:text-foreground hover:border-foreground"
@@ -162,7 +162,7 @@ const CategoryGallery = ({
                     srcSet={optimizedSrcSet(photo.src)}
                     sizes="(min-width: 1024px) 33vw, 50vw"
                     alt={photoAlt(photo.alt, `${title}, foto ${index + 1}`)}
-                    className="w-full h-auto block transition-opacity duration-500 group-hover:opacity-90"
+                    className="w-full h-auto block rounded-2xl transition-opacity duration-500 group-hover:opacity-90"
                     loading="lazy"
                   />
                 </button>

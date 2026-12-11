@@ -1,6 +1,7 @@
 "use client";
 
 import ScrollReveal from "@/components/scroll-reveal";
+import { BUTTON_LIGHT } from "@/components/whatsapp-button";
 import {
   DEFAULT_SITE_CONTENT,
   instagramProfileUrl,
@@ -47,7 +48,7 @@ const About = ({
 
           <ScrollReveal delay={120} direction="right">
             <div>
-              <div className="relative overflow-hidden aspect-[4/5] max-w-md mx-auto md:max-w-none">
+              <div className="relative overflow-hidden rounded-2xl aspect-[4/5] max-w-md mx-auto md:max-w-none">
                 <img
                   src="/autoretrato.jpg"
                   alt="Martín Villegas - Fotógrafo"
@@ -64,7 +65,7 @@ const About = ({
               href={instagramProfileUrl(instagram)}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-8 py-3.5 border border-foreground text-sm hover:bg-foreground hover:text-background transition-colors duration-300"
+              className={BUTTON_LIGHT}
             >
               Ver mi Instagram
             </a>
