@@ -20,6 +20,8 @@ export type PortfolioTab = {
   label: string;
   href: string | null;
   photos: GalleryImage[];
+  // true si las fotos de esta pestaña se eligieron a mano en el modo edición.
+  curated?: boolean;
 };
 
 // Lee ?portafolio=mascotas para abrir esa pestaña (p. ej. desde Servicios).
@@ -143,6 +145,7 @@ export default function PortfolioTabs({
           items={photos}
           getKey={(photo) => photo.pathname}
           getRatio={(photo) => (photo.width && photo.height ? photo.height / photo.width : undefined)}
+          strictOrder={editing || Boolean(current.curated)}
           renderItem={(photo, index) => {
             const image = (
               <img
@@ -165,12 +168,14 @@ export default function PortfolioTabs({
                   setDragIndex(index);
                   event.dataTransfer.effectAllowed = "move";
                   event.dataTransfer.setData("text/plain", String(index));
+                  // La "sombra" que se arrastra es la foto misma.
+                  const img = event.currentTarget.querySelector("img");
+                  if (img) event.dataTransfer.setDragImage(img, img.width / 2, img.height / 2);
                 }}
                 onDragOver={(event) => {
                   event.preventDefault();
                   if (overIndex !== index) setOverIndex(index);
                 }}
-                onDragLeave={() => setOverIndex((value) => (value === index ? null : value))}
                 onDrop={(event) => {
                   event.preventDefault();
                   if (dragIndex !== null) move(dragIndex, index);

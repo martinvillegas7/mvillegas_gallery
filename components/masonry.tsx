@@ -9,6 +9,10 @@ type MasonryProps<T> = {
   getKey: (item: T) => string;
   // Alto / ancho de cada foto. Si no se conoce, se asume 4:3.
   getRatio?: (item: T) => number | undefined;
+  // Orden estricto: cada foto va a la columna más corta en su turno, sin
+  // reacomodar las últimas. Se usa en el portafolio elegido a mano y al
+  // editarlo, para que arrastrar una foto la deje donde se suelta.
+  strictOrder?: boolean;
 };
 
 // Reparte las fotos en columnas: cada foto va a la columna más corta en ese
@@ -16,11 +20,11 @@ type MasonryProps<T> = {
 // orden de /admin de izquierda a derecha. 2 columnas en celular, 3 en grande.
 const TAIL = 9;
 
-function columnsOf<T>(items: T[], count: number, getRatio?: (item: T) => number | undefined) {
+function columnsOf<T>(items: T[], count: number, getRatio?: (item: T) => number | undefined, strictOrder = false) {
   const ratio = (item: T) => (getRatio?.(item) ?? 0.75) + 0.02;
   const columns: { item: T; index: number }[][] = Array.from({ length: count }, () => []);
   const heights = new Array(count).fill(0);
-  const headCount = Math.max(0, items.length - TAIL);
+  const headCount = strictOrder ? items.length : Math.max(0, items.length - TAIL);
 
   items.slice(0, headCount).forEach((item, index) => {
     const target = heights.indexOf(Math.min(...heights));
@@ -57,7 +61,7 @@ function columnsOf<T>(items: T[], count: number, getRatio?: (item: T) => number 
   return columns;
 }
 
-export default function Masonry<T>({ items, renderItem, getKey, getRatio }: MasonryProps<T>) {
+export default function Masonry<T>({ items, renderItem, getKey, getRatio, strictOrder = false }: MasonryProps<T>) {
   // Si el servidor no supo el tamaño de alguna foto, se mide en el navegador
   // cuando carga y se vuelve a repartir, para que las columnas queden parejas.
   const container = useRef<HTMLDivElement>(null);
@@ -96,7 +100,7 @@ export default function Masonry<T>({ items, renderItem, getKey, getRatio }: Maso
           key={count}
           className={`${count === 2 ? "flex lg:hidden" : "hidden lg:flex"} gap-3 md:gap-4 items-stretch`}
         >
-          {columnsOf(items, count, ratioOf).map((column, columnIndex) => (
+          {columnsOf(items, count, ratioOf, strictOrder).map((column, columnIndex) => (
             <div key={columnIndex} className="flex-1 min-w-0 flex flex-col gap-3 md:gap-4">
               {column.map(({ item, index }) => (
                 // Las columnas más cortas se estiran para terminar parejas: el

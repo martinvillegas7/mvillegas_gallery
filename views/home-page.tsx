@@ -105,6 +105,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     label: t.categories[category],
     href: path(locale, category),
     photos: pickedList(category) ?? galleries[category].slice(0, PORTFOLIO_PER_TAB),
+    curated: Boolean(content.lists[`portfolio-${category}`]),
   }));
   const pets =
     pickedList("mascotas") ??
@@ -112,7 +113,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
       (image): image is GalleryImage => Boolean(image),
     );
   if (pets.length > 0) {
-    tabs.splice(2, 0, { key: "mascotas", label: t.portfolio.pets, href: null, photos: pets });
+    tabs.splice(2, 0, { key: "mascotas", label: t.portfolio.pets, href: null, photos: pets, curated: Boolean(content.lists["portfolio-mascotas"]) });
   }
   let all = pickedList("todos");
   if (!all) {
@@ -124,7 +125,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
       }
     }
   }
-  tabs.unshift({ key: "todos", label: t.portfolio.all, href: null, photos: all });
+  tabs.unshift({ key: "todos", label: t.portfolio.all, href: null, photos: all, curated: Boolean(content.lists["portfolio-todos"]) });
   await Promise.all(tabs.map(async (tab) => { tab.photos = await withSizes(tab.photos); }));
 
   const portfolioTitle = tx("portfolio.title", `${t.portfolio.titleStart} *${t.portfolio.titleEm}*`);
