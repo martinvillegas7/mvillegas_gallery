@@ -3,7 +3,7 @@ import {
   type GalleryCategory,
 } from "@/lib/categories";
 
-export const MAX_HOME_IMAGES = 2;
+export const MAX_HOME_IMAGES = 3;
 
 export type FocalPoint = {
   x: number;

@@ -12,7 +12,7 @@ import { getDictionary, type Locale } from "@/lib/i18n";
 export default async function PrintsPage({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).prints;
   const [content, nature] = await Promise.all([getSiteContent(), listCategoryImages("naturaleza")]);
-  const photo = nature.find((image) => image.isHero) ?? nature[0] ?? null;
+  const photo = nature.find((image) => image.pathname.includes("naturaleza/dsc5324")) ?? nature[0] ?? null;
 
   return (
     <main className="w-full overflow-hidden">

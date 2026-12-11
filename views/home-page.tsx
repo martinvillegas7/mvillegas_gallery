@@ -26,20 +26,37 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
   const [content, galleries] = await Promise.all([getSiteContent(), listAllCategoryImages()]);
 
-  const heroMain = pickPhoto(galleries, "eventos", "eventos/dsc6470");
-  const heroDog = pickPhoto(galleries, "eventos", "eventos/dsc08074", [heroMain].filter(Boolean) as GalleryImage[]);
-  const heroPortrait = pickPhoto(galleries, "eventos", "eventos/dsc07048");
+  // Portada del inicio: las fotos marcadas con la casa en /admin (la primera
+  // va grande). Si faltan, se completan con las de siempre.
+  const marked = (["eventos", "retratos", "naturaleza", "viajes"] as const).flatMap((category) =>
+    galleries[category].filter((image) => image.isHome).sort((a, b) => (a.homeIndex ?? 0) - (b.homeIndex ?? 0)),
+  );
+  const fallback = [
+    pickPhoto(galleries, "eventos", "eventos/dsc6470"),
+    pickPhoto(galleries, "eventos", "eventos/dsc08074"),
+    pickPhoto(galleries, "eventos", "eventos/dsc07048"),
+  ].filter((image): image is GalleryImage => Boolean(image) && !marked.includes(image as GalleryImage));
+  const [heroMain = null, heroDog = null, heroPortrait = null] = [...marked, ...fallback].slice(0, 3);
+
+  // Foto de cada tarjeta de servicios: la marcada con la estrella en /admin.
+  const cardPhoto = (category: "eventos" | "retratos" | "naturaleza", file: string) =>
+    galleries[category].find((image) => image.isHero) ?? pickPhoto(galleries, category, file);
+
+  // Titular y subtítulo del panel /admin (solo en español). El título viejo
+  // "Bienvenidos" se ignora.
+  const adminTitle = locale === "es" && content.hero.title.trim() !== "Bienvenidos" ? content.hero.title : "";
+  const adminSubtitle = locale === "es" && adminTitle ? content.hero.subtitle : "";
 
   const s = t.services.items;
   const services: Service[] = [
     {
       ...s.eventos,
-      photo: pickPhoto(galleries, "eventos", "eventos/dsc6360"),
+      photo: cardPhoto("eventos", "eventos/dsc6360"),
       links: [{ label: t.services.seePhotos, href: path(locale, "eventos") }],
     },
     {
       ...s.retratos,
-      photo: pickPhoto(galleries, "retratos", "retratos/1c898c8c"),
+      photo: cardPhoto("retratos", "retratos/1c898c8c"),
       links: [{ label: t.services.seePhotos, href: path(locale, "retratos") }],
     },
     {
@@ -49,7 +66,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     },
     {
       ...s.naturaleza,
-      photo: pickPhoto(galleries, "naturaleza", "naturaleza/20260606-dsc3560"),
+      photo: cardPhoto("naturaleza", "naturaleza/20260606-dsc3560"),
       links: [
         { label: t.categories.naturaleza, href: path(locale, "naturaleza") },
         { label: t.categories.viajes, href: path(locale, "viajes") },
@@ -86,7 +103,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   return (
     <main className="w-full overflow-hidden">
       <Header />
-      <Hero main={heroMain} side={[heroDog, heroPortrait]} locale={locale} />
+      <Hero main={heroMain} side={[heroDog, heroPortrait]} locale={locale} title={adminTitle} subtitle={adminSubtitle} />
       <Services services={services} locale={locale} />
       <Suspense fallback={<PortfolioTabs tabs={tabs} />}>
         <PortfolioTabsFromUrl tabs={tabs} />
