@@ -10,7 +10,7 @@ export const SESSION_COOKIE = "admin_session";
 // mostrar la barra de edición (así los visitantes no consultan la sesión).
 export const UI_COOKIE = "admin_ui";
 const SESSION_HOURS = 8;
-const DEFAULT_USERNAME = "martin";
+const DEFAULT_USERNAME = "mvillegas";
 
 function sha256(value: string): Buffer {
   return createHash("sha256").update(value).digest();
