@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Check, Globe, Menu, X } from "lucide-react";
@@ -10,11 +10,19 @@ import { getDictionary, homeSection, LOCALES, localeFromPath, path, translatePat
 
 const LANGUAGE_NAMES: Record<Locale, string> = { es: "Español", en: "English", fr: "Français" };
 
-// Banderas dibujadas en SVG (los emojis de bandera no se ven en Windows y la
-// de Inglaterra falla en muchos teléfonos): Colombia, Inglaterra y Francia.
+// Banderas dibujadas en SVG (los emojis de bandera no se ven en Windows):
+// Colombia, Reino Unido y Francia.
 function Flag({ locale }: { locale: Locale }) {
+  const id = useId();
   return (
-    <svg viewBox="0 0 30 20" width="21" height="14" aria-hidden="true" className="shrink-0 rounded-[3px] ring-1 ring-black/10">
+    <svg
+      viewBox={locale === "en" ? "0 0 60 30" : "0 0 30 20"}
+      preserveAspectRatio="xMidYMid slice"
+      width="21"
+      height="14"
+      aria-hidden="true"
+      className="shrink-0 rounded-[3px] ring-1 ring-black/10"
+    >
       {locale === "es" && (
         <>
           <rect width="30" height="10" fill="#FCD116" />
@@ -24,9 +32,14 @@ function Flag({ locale }: { locale: Locale }) {
       )}
       {locale === "en" && (
         <>
-          <rect width="30" height="20" fill="#FFFFFF" />
-          <rect x="12.5" width="5" height="20" fill="#CE1124" />
-          <rect y="7.5" width="30" height="5" fill="#CE1124" />
+          <clipPath id={`${id}-t`}>
+            <path d="M30,15 h30 v15 z v15 h-30 z h-30 v-15 z v-15 h30 z" />
+          </clipPath>
+          <rect width="60" height="30" fill="#012169" />
+          <path d="M0,0 L60,30 M60,0 L0,30" stroke="#FFFFFF" strokeWidth="6" />
+          <path d="M0,0 L60,30 M60,0 L0,30" clipPath={`url(#${id}-t)`} stroke="#C8102E" strokeWidth="4" />
+          <path d="M30,0 v30 M0,15 h60" stroke="#FFFFFF" strokeWidth="10" />
+          <path d="M30,0 v30 M0,15 h60" stroke="#C8102E" strokeWidth="6" />
         </>
       )}
       {locale === "fr" && (
