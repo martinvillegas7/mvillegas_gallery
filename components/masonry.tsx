@@ -11,13 +11,45 @@ type MasonryProps<T> = {
 // Reparte las fotos en columnas: cada foto va a la columna más corta en ese
 // momento, así las columnas terminan casi a la misma altura y se mantiene el
 // orden de /admin de izquierda a derecha. 2 columnas en celular, 3 en grande.
+const TAIL = 6;
+
 function columnsOf<T>(items: T[], count: number, getRatio?: (item: T) => number | undefined) {
+  const ratio = (item: T) => (getRatio?.(item) ?? 0.75) + 0.02;
   const columns: { item: T; index: number }[][] = Array.from({ length: count }, () => []);
   const heights = new Array(count).fill(0);
-  items.forEach((item, index) => {
+  const headCount = Math.max(0, items.length - TAIL);
+
+  items.slice(0, headCount).forEach((item, index) => {
     const target = heights.indexOf(Math.min(...heights));
     columns[target].push({ item, index });
-    heights[target] += (getRatio?.(item) ?? 0.75) + 0.02;
+    heights[target] += ratio(item);
+  });
+
+  // Las últimas fotos se reparten probando todas las combinaciones, para que
+  // las columnas terminen lo más parejas posible (sin huecos al final).
+  const tail = items.slice(headCount);
+  let best: number[] = [];
+  let bestSpread = Infinity;
+  const choice: number[] = [];
+  const explore = (position: number, h: number[]) => {
+    if (position === tail.length) {
+      const spread = Math.max(...h) - Math.min(...h);
+      if (spread < bestSpread - 1e-6) {
+        bestSpread = spread;
+        best = [...choice];
+      }
+      return;
+    }
+    for (let column = 0; column < count; column += 1) {
+      choice[position] = column;
+      h[column] += ratio(tail[position]);
+      explore(position + 1, h);
+      h[column] -= ratio(tail[position]);
+    }
+  };
+  explore(0, [...heights]);
+  tail.forEach((item, offset) => {
+    columns[best[offset] ?? 0].push({ item, index: headCount + offset });
   });
   return columns;
 }
