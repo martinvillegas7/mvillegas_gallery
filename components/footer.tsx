@@ -55,7 +55,7 @@ export default async function Footer({ contactAsPage = false }: FooterProps) {
   return (
     <>
       <ContactSection asPage={contactAsPage} />
-      <footer className="w-full px-4 sm:px-6 lg:px-14 pt-20 md:pt-28 pb-24 md:pb-10">
+      <footer className="w-full px-4 sm:px-6 lg:px-14 pt-20 md:pt-28 pb-28">
         <div className="max-w-[1440px] mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1.2fr] gap-12 md:gap-10 pb-12 border-b border-border">
             <div>

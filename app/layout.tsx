@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     "Fotógrafo en Medellín: eventos sociales y corporativos, retratos personales y de marca, sesiones con mascotas. Fotos naturales, con estilo y entrega rápida.",
   openGraph: {
     title: "Martín Villegas · Fotógrafo en Medellín",
-    description: "Eventos, retratos y mascotas en Medellín. Street style en Paris Fashion Week y fauna salvaje en África.",
+    description: "Eventos, retratos, mascotas, naturaleza y viajes. Medellín y París.",
     url: "/",
     siteName: "Martín Villegas Fotografía",
     locale: "es_CO",

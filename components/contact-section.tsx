@@ -70,7 +70,7 @@ export default function ContactSection({ asPage = false }: { asPage?: boolean })
       id="contacto"
       className={`w-full px-4 sm:px-6 lg:px-14 scroll-mt-24 ${asPage ? "pt-28 md:pt-36" : "pt-24 md:pt-36"}`}
     >
-      <div className="max-w-[1440px] mx-auto bg-secondary rounded-3xl p-6 sm:p-10 md:p-14 lg:p-16 grid grid-cols-1 lg:grid-cols-[5fr_6fr] gap-10 lg:gap-16">
+      <div className="max-w-[1440px] mx-auto bg-secondary rounded-3xl p-5 sm:p-10 md:p-14 lg:p-16 grid grid-cols-1 lg:grid-cols-[5fr_6fr] gap-10 lg:gap-16">
         <div className="flex flex-col justify-center">
           <p className="text-xs uppercase tracking-[0.28em] text-muted-foreground mb-5">Contacto</p>
           <Heading className="font-serif text-4xl md:text-6xl leading-[1.02] mb-5">
@@ -84,7 +84,7 @@ export default function ContactSection({ asPage = false }: { asPage?: boolean })
           </div>
         </div>
 
-        <div className="bg-background/70 rounded-2xl p-6 md:p-8 shadow-[0_12px_40px_-24px_rgba(20,20,20,0.35)]">
+        <div className="bg-background/70 rounded-2xl p-5 md:p-8 shadow-[0_12px_40px_-24px_rgba(20,20,20,0.35)]">
           {status === "sent" ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-12" role="status">
               <span className="w-14 h-14 rounded-full bg-whatsapp text-white flex items-center justify-center mb-5 shadow-[0_6px_20px_-8px_rgba(31,122,77,0.7)]">
