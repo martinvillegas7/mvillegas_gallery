@@ -3,14 +3,18 @@ import { unstable_cache } from "next/cache";
 import { getBlobPublicUrl } from "@/lib/blob-public-url";
 import { newerByUpdatedAt, updatedAtOf } from "@/lib/blob-version";
 
-// Un minuto es el mínimo que acepta Vercel Blob. Las lecturas del admin y de
-// las páginas regeneradas no usan esa caché: piden el archivo con ?cache=0.
+// Un minuto es el mínimo que acepta Vercel Blob. La CDN pública no admite
+// el bypass de los blobs privados: si la URL lleva ese parámetro, responde
+// 400 y la galería se queda vacía. El SDK instalado solo lo añade cuando
+// access es "private" (useCache === false && access === "private").
 const JSON_CACHE_SECONDS = 60;
 
 type RemoteJson = {
   data: unknown | null;
   etag: string | null;
 };
+
+type ReadAttempt = RemoteJson | "missing";
 
 type Remembered = {
   data: unknown;
@@ -39,30 +43,30 @@ function isPreconditionFailed(error: unknown): boolean {
   );
 }
 
-function publicReadUrl(pathname: string): string {
-  const base = getBlobPublicUrl(pathname);
-  if (!base.startsWith("http")) {
-    throw new Error(`Blob sin URL pública para ${pathname}`);
-  }
-
-  const url = new URL(base);
-  // La URL pública se cachea en la CDN hasta un mes. Este parámetro pide
-  // el archivo al origen, igual que hace el SDK en los blobs privados.
-  url.searchParams.set("cache", "0");
-  return url.toString();
-}
+// Las pruebas sustituyen estos métodos. Producción llama al SDK y a fetch.
+export const blobJsonClient = {
+  get,
+  put,
+  fetch(url: string, init?: RequestInit): Promise<Response> {
+    return fetch(url, init);
+  },
+};
 
 async function streamToString(stream: ReadableStream<Uint8Array>): Promise<string> {
   const reader = stream.getReader();
   const chunks: Uint8Array[] = [];
   let total = 0;
 
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (!value) continue;
-    chunks.push(value);
-    total += value.byteLength;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      chunks.push(value);
+      total += value.byteLength;
+    }
+  } finally {
+    reader.releaseLock();
   }
 
   const merged = new Uint8Array(total);
@@ -75,33 +79,65 @@ async function streamToString(stream: ReadableStream<Uint8Array>): Promise<strin
   return new TextDecoder().decode(merged);
 }
 
-async function readUrl(url: string): Promise<RemoteJson | "missing"> {
-  const result = await get(url, {
-    access: "public",
-    useCache: false,
-  });
+function parseJson(text: string, pathname: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
+  } catch {
+    throw new Error(`JSON inválido en ${pathname}`);
+  }
+}
 
+// get() con un pathname arma la URL pública limpia. No se le pasa una URL
+// con query: en un blob público la CDN rechaza el bypass con 400.
+async function readWithSdk(pathname: string): Promise<ReadAttempt> {
+  const result = await blobJsonClient.get(pathname, { access: "public" });
   if (!result) return "missing";
   if (result.statusCode !== 200 || !result.stream) {
-    throw new Error(`No se pudo leer ${url}`);
+    throw new Error(`No se pudo leer ${pathname}`);
   }
 
   const text = await streamToString(result.stream);
   return {
-    data: JSON.parse(text) as unknown,
+    data: parseJson(text, pathname),
     etag: result.blob.etag || null,
   };
 }
 
-async function readRemote(pathname: string): Promise<RemoteJson> {
-  const fresh = await readUrl(publicReadUrl(pathname));
-  if (fresh !== "missing") return fresh;
+// Respaldo. fetch() de la URL pública, sin credenciales y sin query.
+async function readWithFetch(pathname: string): Promise<ReadAttempt> {
+  const url = getBlobPublicUrl(pathname);
+  if (!url.startsWith("http")) {
+    throw new Error(`Blob sin URL pública para ${pathname}`);
+  }
 
-  // Si ?cache=0 no encuentra el archivo, se confirma con la URL pública.
+  const response = await blobJsonClient.fetch(url, { cache: "no-store" });
+  if (response.status === 404) return "missing";
+  if (!response.ok) {
+    throw new Error(`No se pudo leer ${pathname}: ${response.status} ${response.statusText}`);
+  }
+
+  return {
+    data: parseJson(await response.text(), pathname),
+    etag: response.headers.get("etag"),
+  };
+}
+
+async function readRemote(pathname: string): Promise<RemoteJson> {
+  try {
+    const fresh = await readWithSdk(pathname);
+    if (fresh !== "missing") return fresh;
+  } catch (error) {
+    // Un 400 (u otro fallo) no puede vaciar la galería: la URL pública
+    // sigue teniendo el JSON.
+    console.warn(`Lectura del blob ${pathname} por el SDK falló; se usa la URL pública.`, error);
+    const stored = await readWithFetch(pathname);
+    if (stored === "missing") return { data: null, etag: null };
+    return stored;
+  }
+
+  // Si el SDK no encuentra el archivo, se confirma con la URL pública.
   // Un 404 falso no puede interpretarse como galería vacía y reescribirla.
-  const plain = getBlobPublicUrl(pathname);
-  if (!plain.startsWith("http")) return { data: null, etag: null };
-  const stored = await readUrl(plain);
+  const stored = await readWithFetch(pathname);
   if (stored === "missing") return { data: null, etag: null };
   return stored;
 }
@@ -136,7 +172,7 @@ export async function fetchBlobJson(
 
     const cached = unstable_cache(
       async () => (await readMerged(pathname)).data,
-      ["blob-json-v2", pathname],
+      ["blob-json-v3", pathname],
       { revalidate: 300, tags: [options.tag] },
     );
     return await cached();
@@ -151,7 +187,7 @@ async function writeBlobJson(
   data: unknown,
   etag: string | null,
 ): Promise<void> {
-  const result = await put(pathname, JSON.stringify(data), {
+  const result = await blobJsonClient.put(pathname, JSON.stringify(data), {
     access: "public",
     addRandomSuffix: false,
     allowOverwrite: true,
