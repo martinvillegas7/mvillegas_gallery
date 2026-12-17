@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isGalleryCategory } from "@/lib/categories";
-import { listCategoryImages } from "@/lib/images";
+import { getGalleryLayout } from "@/lib/gallery-layout";
+import { imagesForCategory } from "@/lib/images";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,9 +21,9 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const images = await listCategoryImages(category, { fresh: true });
+    const layout = await getGalleryLayout({ fresh: true });
     return NextResponse.json(
-      { images },
+      { images: imagesForCategory(layout, category), updatedAt: layout.updatedAt },
       {
         headers: {
           "Cache-Control": "no-store",

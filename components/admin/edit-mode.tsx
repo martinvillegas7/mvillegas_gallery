@@ -5,23 +5,25 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ElementType,
   type ReactNode,
 } from "react";
 import { createPortal } from "react-dom";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Check, Images, LogOut, Pencil, RotateCcw, Settings, X } from "lucide-react";
 import {
   adminFetch,
   checkAdminSession,
+  enqueueAdminWrite,
   hasAdminUiCookie,
   logoutAdmin,
   readApiError,
 } from "@/components/admin/session";
 import PhotosTab from "@/components/admin/photos-tab";
 import { GALLERY_CATEGORIES, GALLERY_CATEGORY_LABELS, type GalleryCategory } from "@/lib/categories";
-import { parseGalleryImages, type GalleryImage } from "@/lib/gallery-types";
+import { focalPointStyle, parseGalleryImages, type GalleryImage } from "@/lib/gallery-types";
 import { optimizedSrc } from "@/lib/optimized-image";
 
 // Modo edición: con la sesión de /admin abierta, la web normal muestra un
@@ -29,11 +31,25 @@ import { optimizedSrc } from "@/lib/optimized-image";
 
 const EDITING_KEY = "admin-editing";
 
+type Notice = { tone: "pending" | "ok" | "error"; text: string };
+
+type PhotoOverride =
+  | { kind: "custom"; image: GalleryImage }
+  | { kind: "original"; image: GalleryImage | null };
+
 type AdminState = {
   isAdmin: boolean;
   editing: boolean;
   setEditing: (value: boolean) => void;
   logout: () => void;
+  photoOverrides: Record<string, PhotoOverride | undefined>;
+  rememberPhoto: (
+    slot: string,
+    image: GalleryImage | null,
+    fallback: GalleryImage | null,
+  ) => PhotoOverride | undefined;
+  restorePhoto: (slot: string, previous: PhotoOverride | undefined) => void;
+  reportNotice: (notice: Notice | null) => void;
 };
 
 const AdminContext = createContext<AdminState>({
@@ -41,6 +57,10 @@ const AdminContext = createContext<AdminState>({
   editing: false,
   setEditing: () => {},
   logout: () => {},
+  photoOverrides: {},
+  rememberPhoto: () => undefined,
+  restorePhoto: () => {},
+  reportNotice: () => {},
 });
 
 export function useAdmin() {
@@ -50,6 +70,11 @@ export function useAdmin() {
 export function AdminProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [editing, setEditingState] = useState(true);
+  const [photoOverrides, setPhotoOverrides] = useState<Record<string, PhotoOverride | undefined>>({});
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const overridesRef = useRef(photoOverrides);
+  const noticeTimer = useRef(0);
+  overridesRef.current = photoOverrides;
 
   useEffect(() => {
     // Solo se consulta la sesión si el navegador tiene la marca de admin.
@@ -103,26 +128,75 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     void logoutAdmin().then(() => window.location.replace(url.toString()));
   }, []);
 
+  const rememberPhoto = useCallback((slot: string, image: GalleryImage | null, fallback: GalleryImage | null) => {
+    const previous = overridesRef.current[slot];
+    const nextOverride: PhotoOverride = image
+      ? { kind: "custom", image }
+      : { kind: "original", image: fallback };
+    const next = { ...overridesRef.current, [slot]: nextOverride };
+    overridesRef.current = next;
+    setPhotoOverrides(next);
+    return previous;
+  }, []);
+
+  const restorePhoto = useCallback((slot: string, previous: PhotoOverride | undefined) => {
+    const next = { ...overridesRef.current };
+    if (previous) next[slot] = previous;
+    else delete next[slot];
+    overridesRef.current = next;
+    setPhotoOverrides(next);
+  }, []);
+
+  const reportNotice = useCallback((next: Notice | null) => {
+    window.clearTimeout(noticeTimer.current);
+    setNotice(next);
+    if (!next) return;
+    noticeTimer.current = window.setTimeout(() => setNotice(null), next.tone === "error" ? 7000 : 2600);
+  }, []);
+
   return (
-    <AdminContext.Provider value={{ isAdmin, editing: isAdmin && editing, setEditing, logout }}>
+    <AdminContext.Provider
+      value={{
+        isAdmin,
+        editing: isAdmin && editing,
+        setEditing,
+        logout,
+        photoOverrides,
+        rememberPhoto,
+        restorePhoto,
+        reportNotice,
+      }}
+    >
       {children}
+      {notice ? (
+        <div
+          role={notice.tone === "error" ? "alert" : "status"}
+          className={`fixed bottom-24 left-1/2 z-[120] w-[min(28rem,calc(100%-2rem))] -translate-x-1/2 rounded-2xl px-4 py-3 text-center text-sm shadow-2xl ${
+            notice.tone === "error" ? "bg-[#3d1515] text-white" : "bg-[#141414] text-white"
+          }`}
+        >
+          {notice.text}
+        </div>
+      ) : null}
       {isAdmin ? <AdminBar /> : null}
     </AdminContext.Provider>
   );
 }
 
 export async function patchContent(patch: Record<string, unknown>): Promise<string | null> {
-  try {
-    const response = await adminFetch("/api/site-content", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(patch),
-    });
-    if (!response.ok) return readApiError(response, "No se pudo guardar");
-    return null;
-  } catch {
-    return "Error de red. Revisa tu conexión e inténtalo otra vez.";
-  }
+  return enqueueAdminWrite(async () => {
+    try {
+      const response = await adminFetch("/api/site-content", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patch),
+      });
+      if (!response.ok) return readApiError(response, "No se pudo guardar");
+      return null;
+    } catch {
+      return "Error de red. Revisa tu conexión e inténtalo otra vez.";
+    }
+  });
 }
 
 export function reloadSoon() {
@@ -384,9 +458,51 @@ function TextEditor({
 
 // ---------- Fotos ----------
 
+function photoOverlay(
+  override: PhotoOverride | undefined,
+  serverPath: string | null,
+): GalleryImage | "empty" | null {
+  if (!override) return null;
+  if (override.kind === "custom") {
+    return serverPath === override.image.pathname ? null : override.image;
+  }
+  const fallbackPath = override.image?.pathname ?? null;
+  if (serverPath === fallbackPath) return null;
+  return override.image ?? "empty";
+}
+
+function OptimisticPhoto({ image }: { image: GalleryImage }) {
+  const thumb = optimizedSrc(image.src, 640);
+  const full = optimizedSrc(image.src, 1080);
+  const [src, setSrc] = useState(thumb);
+
+  useEffect(() => {
+    setSrc(thumb);
+    if (thumb === full) return;
+    const pre = new Image();
+    pre.src = full;
+    const show = () => setSrc(full);
+    if (pre.complete) show();
+    else pre.addEventListener("load", show);
+    return () => pre.removeEventListener("load", show);
+  }, [thumb, full]);
+
+  return (
+    <img
+      src={src}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className="pointer-events-none absolute inset-0 z-[1] h-full w-full rounded-2xl object-cover"
+      style={focalPointStyle(image.focalPoint)}
+    />
+  );
+}
+
 export function EditablePhoto({
   slot,
   current,
+  fallback = null,
   defaultCategory,
   className = "",
   label = "Cambiar foto",
@@ -394,19 +510,34 @@ export function EditablePhoto({
 }: {
   slot: string;
   current?: string | null;
+  fallback?: GalleryImage | null;
   defaultCategory?: GalleryCategory;
   className?: string;
   label?: string;
   children: ReactNode;
 }) {
-  const { editing } = useAdmin();
+  const { editing, photoOverrides } = useAdmin();
   const [open, setOpen] = useState(false);
+  const overlay = photoOverlay(photoOverrides[slot], current ?? null);
+  const shown =
+    overlay === "empty" ? null : overlay?.pathname ?? current ?? null;
   return (
     <div className={`relative ${className}`}>
       {children}
+      {overlay === "empty" ? (
+        <div className="pointer-events-none absolute inset-0 z-[1] rounded-2xl bg-muted" aria-hidden="true" />
+      ) : overlay ? (
+        <OptimisticPhoto key={overlay.pathname} image={overlay} />
+      ) : null}
       {editing ? <PencilButton onClick={() => setOpen(true)} label={label} className="absolute top-3 right-3 z-10" /> : null}
       {open ? (
-        <PhotoPicker slot={slot} current={current ?? null} defaultCategory={defaultCategory} onClose={() => setOpen(false)} />
+        <PhotoPicker
+          slot={slot}
+          current={shown}
+          fallback={fallback}
+          defaultCategory={defaultCategory}
+          onClose={() => setOpen(false)}
+        />
       ) : null}
     </div>
   );
@@ -420,39 +551,54 @@ function categoryOf(pathname: string | null): GalleryCategory | null {
 function PhotoPicker({
   slot,
   current,
+  fallback,
   defaultCategory,
   onClose,
 }: {
   slot: string;
   current: string | null;
+  fallback: GalleryImage | null;
   defaultCategory?: GalleryCategory;
   onClose: () => void;
 }) {
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState("");
+  const { rememberPhoto, restorePhoto, reportNotice } = useAdmin();
 
-  const choose = async (pathname: string | null) => {
-    setSaving(true);
-    setError("");
-    const failed = await patchContent({ photos: { [slot]: pathname } });
-    if (failed) {
-      setError(failed);
-      setSaving(false);
-      return;
-    }
-    reloadSoon();
+  useEffect(() => {
+    if (!fallback?.src) return;
+    const thumb = new Image();
+    thumb.src = optimizedSrc(fallback.src, 640);
+    const full = new Image();
+    full.src = optimizedSrc(fallback.src, 1080);
+  }, [fallback]);
+
+  const choose = (image: GalleryImage | null) => {
+    const previous = rememberPhoto(slot, image, fallback);
+    onClose();
+    reportNotice({ tone: "pending", text: "Guardando la foto…" });
+    void patchContent({ photos: { [slot]: image ? image.pathname : null } }).then((failed) => {
+      if (failed) {
+        restorePhoto(slot, previous);
+        reportNotice({
+          tone: "error",
+          text: `No se pudo guardar la foto. Se dejó como estaba. ${failed}`,
+        });
+        return;
+      }
+      reportNotice({
+        tone: "ok",
+        text: image ? "Foto actualizada." : "Se volvió a la foto original.",
+      });
+    });
   };
 
   return (
     <PhotoChooser
       current={current ? [current] : []}
       defaultCategory={defaultCategory}
-      onPick={(image) => void choose(image.pathname)}
+      onPick={(image) => choose(image)}
       onClose={onClose}
-      busy={saving}
-      error={error}
       action={
-        <button type="button" disabled={saving} onClick={() => void choose(null)} className={BTN_LIGHT}>
+        <button type="button" onClick={() => choose(null)} className={BTN_LIGHT}>
           <RotateCcw size={14} /> Volver a la original
         </button>
       }
@@ -556,6 +702,7 @@ export function PhotoChooser({
 
 export function EditGalleryButton({ category, className = "" }: { category: GalleryCategory; className?: string }) {
   const { editing } = useAdmin();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   if (!editing) return null;
   return (
@@ -568,7 +715,14 @@ export function EditGalleryButton({ category, className = "" }: { category: Gall
         <Pencil size={14} /> Editar fotos de {GALLERY_CATEGORY_LABELS[category]}
       </button>
       {open ? (
-        <Modal title={`Fotos de ${GALLERY_CATEGORY_LABELS[category]}`} onClose={() => window.location.reload()} wide>
+        <Modal
+          title={`Fotos de ${GALLERY_CATEGORY_LABELS[category]}`}
+          onClose={() => {
+            setOpen(false);
+            router.refresh();
+          }}
+          wide
+        >
           <PhotosTab fixedCategory={category} />
         </Modal>
       ) : null}
@@ -580,6 +734,7 @@ export function EditGalleryButton({ category, className = "" }: { category: Gall
 
 function AdminBar() {
   const { editing, setEditing, logout } = useAdmin();
+  const router = useRouter();
   const [panel, setPanel] = useState<"settings" | "photos" | null>(null);
 
   return (
@@ -614,7 +769,14 @@ function AdminBar() {
         </button>
       </div>
       {panel === "photos" ? (
-        <Modal title="Fotos de las galerías" onClose={() => window.location.reload()} wide>
+        <Modal
+          title="Fotos de las galerías"
+          onClose={() => {
+            setPanel(null);
+            router.refresh();
+          }}
+          wide
+        >
           <PhotosTab />
         </Modal>
       ) : null}
@@ -713,6 +875,7 @@ function PhotoListEditor({
   defaultCategory?: GalleryCategory;
   onClose: () => void;
 }) {
+  const router = useRouter();
   const [selected, setSelected] = useState<string[]>(current);
   const [category, setCategory] = useState<GalleryCategory>(defaultCategory ?? categoryOf(current[0] ?? null) ?? "eventos");
   const [byCategory, setByCategory] = useState<Partial<Record<GalleryCategory, GalleryImage[]>>>({});
@@ -759,7 +922,8 @@ function PhotoListEditor({
       setSaving(false);
       return;
     }
-    reloadSoon();
+    onClose();
+    router.refresh();
   };
 
   const images = byCategory[category];

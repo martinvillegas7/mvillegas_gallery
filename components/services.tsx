@@ -11,6 +11,7 @@ export type Service = {
   title: TextProps;
   text: TextProps;
   photo: GalleryImage | null;
+  fallback: GalleryImage | null;
   links: { label: string; href: string }[];
 };
 
@@ -27,7 +28,7 @@ const Services = ({ services, locale, title }: { services: Service[]; locale: Lo
           {services.map((service, index) => (
             <ScrollReveal key={service.key} delay={index * 80}>
               <div className="group flex flex-col h-full">
-                <EditablePhoto slot={`card-${service.key}`} current={service.photo?.pathname} className="mb-5" label="Cambiar foto de la tarjeta">
+                <EditablePhoto slot={`card-${service.key}`} current={service.photo?.pathname} fallback={service.fallback} className="mb-5" label="Cambiar foto de la tarjeta">
                 <Link href={service.links[0].href} tabIndex={-1} aria-hidden="true">
                   <Photo
                     photo={service.photo}

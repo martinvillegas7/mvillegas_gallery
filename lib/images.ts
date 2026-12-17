@@ -9,6 +9,7 @@ import {
   emptyCategoryLayout,
   type CategoryLayout,
   type GalleryImage,
+  type GalleryLayout,
 } from "@/lib/gallery-types";
 import { getGalleryLayout } from "@/lib/gallery-layout";
 
@@ -47,12 +48,19 @@ function imagesFromLayout(layout: CategoryLayout): GalleryImage[] {
   });
 }
 
+export function imagesForCategory(
+  layout: GalleryLayout,
+  category: GalleryCategory,
+): GalleryImage[] {
+  return imagesFromLayout(layout[category] ?? emptyCategoryLayout());
+}
+
 export async function listCategoryImages(
   category: GalleryCategory,
   options?: { fresh?: boolean }
 ): Promise<GalleryImage[]> {
   const layout = await getGalleryLayout(options);
-  return imagesFromLayout(layout[category] ?? emptyCategoryLayout());
+  return imagesForCategory(layout, category);
 }
 
 export async function listAllCategoryImages(options?: {
@@ -62,7 +70,7 @@ export async function listAllCategoryImages(options?: {
   return Object.fromEntries(
     GALLERY_CATEGORIES.map((category) => [
       category,
-      imagesFromLayout(layout[category] ?? emptyCategoryLayout()),
+      imagesForCategory(layout, category),
     ])
   ) as Record<GalleryCategory, GalleryImage[]>;
 }

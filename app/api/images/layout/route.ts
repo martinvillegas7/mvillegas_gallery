@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, unauthorizedResponse } from "@/lib/auth";
-import { isGalleryCategory } from "@/lib/categories";
+import { isGalleryCategory, type GalleryCategory } from "@/lib/categories";
+import { isStaleVersion } from "@/lib/blob-version";
 import {
-  getGalleryLayout,
-  saveGalleryLayout,
+  mutateGalleryLayout,
+  StaleBlobWriteError,
 } from "@/lib/gallery-layout";
+import { imagesForCategory } from "@/lib/images";
 import {
   MAX_HOME_IMAGES,
   parseCategoryLayout,
+  parseGalleryLayout,
 } from "@/lib/gallery-types";
 
 export const runtime = "nodejs";
@@ -26,6 +29,8 @@ export async function PUT(request: NextRequest) {
     return unauthorizedResponse();
   }
 
+  let category: GalleryCategory | null = null;
+
   try {
     const body: unknown = await request.json();
     if (!isRecord(body) || typeof body.category !== "string") {
@@ -42,51 +47,72 @@ export async function PUT(request: NextRequest) {
       );
     }
 
-    const category = body.category;
+    const selected = body.category;
+    category = selected;
+    const clientVersion =
+      typeof body.updatedAt === "number" && Number.isFinite(body.updatedAt)
+        ? body.updatedAt
+        : 0;
     const parsed = parseCategoryLayout(body);
     const order = parsed.order.filter((pathname) =>
-      belongsToCategory(pathname, category)
+      belongsToCategory(pathname, selected)
     );
     const home = parsed.home
       .filter(
         (pathname) =>
-          belongsToCategory(pathname, category) && order.includes(pathname)
+          belongsToCategory(pathname, selected) && order.includes(pathname)
       )
       .slice(0, MAX_HOME_IMAGES);
     const hero =
       parsed.hero &&
-      belongsToCategory(parsed.hero, category) &&
+      belongsToCategory(parsed.hero, selected) &&
       order.includes(parsed.hero)
         ? parsed.hero
         : null;
 
-    const layout = await getGalleryLayout({ fresh: true });
-    const previousUrls = layout[category].urls;
-    layout[category] = {
-      order,
-      hero,
-      home,
-      focalPoints: Object.fromEntries(
-        Object.entries(parsed.focalPoints).filter(([pathname]) =>
-          order.includes(pathname)
-        )
-      ),
-      tags: Object.fromEntries(
-        Object.entries(parsed.tags).filter(
-          ([pathname, tags]) => order.includes(pathname) && tags.length > 0
-        )
-      ),
-      urls: Object.fromEntries(
-        order.flatMap((pathname) => {
-          const url = parsed.urls[pathname] || previousUrls[pathname];
-          return url ? [[pathname, url]] : [];
-        })
-      ),
-    };
-    await saveGalleryLayout(layout);
+    const saved = await mutateGalleryLayout((current) => {
+      if (isStaleVersion(clientVersion, current.updatedAt)) {
+        throw new StaleBlobWriteError(current);
+      }
 
-    return NextResponse.json(layout[body.category]);
+      const previousUrls = current[selected].urls;
+      current[selected] = {
+        order,
+        hero,
+        home,
+        focalPoints: Object.fromEntries(
+          Object.entries(parsed.focalPoints).filter(([pathname]) =>
+            order.includes(pathname)
+          )
+        ),
+        tags: Object.fromEntries(
+          Object.entries(parsed.tags).filter(
+            ([pathname, tags]) => order.includes(pathname) && tags.length > 0
+          )
+        ),
+        urls: Object.fromEntries(
+          order.flatMap((pathname) => {
+            const url = parsed.urls[pathname] || previousUrls[pathname];
+            return url ? [[pathname, url]] : [];
+          })
+        ),
+      };
+      return current;
+    });
+
+    return NextResponse.json({ ...saved[selected], updatedAt: saved.updatedAt });
   } catch (error) {
+    if (error instanceof StaleBlobWriteError) {
+      const current = parseGalleryLayout(error.current);
+      return NextResponse.json(
+        {
+          error: "La galería cambió en otra acción. Ya se actualizó la lista.",
+          images: category ? imagesForCategory(current, category) : [],
+          updatedAt: current.updatedAt,
+        },
+        { status: 409 }
+      );
+    }
     console.error("Error saving gallery layout:", error);
     return NextResponse.json(
       { error: "No se pudo guardar el orden de las fotos" },

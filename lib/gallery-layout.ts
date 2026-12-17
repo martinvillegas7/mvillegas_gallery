@@ -1,6 +1,5 @@
-import { put } from "@vercel/blob";
-import type { GalleryCategory } from "@/lib/categories";
-import { fetchBlobJson } from "@/lib/blob-json";
+import { GALLERY_CATEGORIES, type GalleryCategory } from "@/lib/categories";
+import { fetchBlobJson, mutateBlobJson, StaleBlobWriteError } from "@/lib/blob-json";
 import { GALLERY_CACHE_TAG, revalidateGalleryCache } from "@/lib/gallery-cache";
 import {
   appendPathToLayout,
@@ -11,7 +10,19 @@ import {
   type GalleryLayout,
 } from "@/lib/gallery-types";
 
+export { StaleBlobWriteError };
+
 export const GALLERY_LAYOUT_PATH = "gallery-layout.json";
+
+export function allLayoutPathnames(layout: GalleryLayout): Set<string> {
+  const paths = new Set<string>();
+  for (const category of GALLERY_CATEGORIES) {
+    for (const pathname of layout[category].order) {
+      paths.add(pathname);
+    }
+  }
+  return paths;
+}
 
 export async function getGalleryLayout(options?: {
   fresh?: boolean;
@@ -28,41 +39,48 @@ export async function getGalleryLayout(options?: {
   return parseGalleryLayout(data);
 }
 
-export async function saveGalleryLayout(layout: GalleryLayout): Promise<void> {
-  await put(GALLERY_LAYOUT_PATH, JSON.stringify(layout, null, 2), {
-    access: "public",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: "application/json",
-  });
+export async function mutateGalleryLayout(
+  mutator: (layout: GalleryLayout) => GalleryLayout,
+): Promise<GalleryLayout> {
+  const layout = await mutateBlobJson(
+    GALLERY_LAYOUT_PATH,
+    emptyGalleryLayout(),
+    parseGalleryLayout,
+    (current) => {
+      const next = mutator(current);
+      next.updatedAt = Date.now();
+      return next;
+    },
+  );
   revalidateGalleryCache();
+  return layout;
 }
 
 export async function updateCategoryLayout(
   category: GalleryCategory,
-  updater: (current: CategoryLayout) => CategoryLayout
+  updater: (current: CategoryLayout) => CategoryLayout,
 ): Promise<GalleryLayout> {
-  const layout = await getGalleryLayout({ fresh: true });
-  layout[category] = updater(layout[category]);
-  await saveGalleryLayout(layout);
-  return layout;
+  return mutateGalleryLayout((layout) => {
+    layout[category] = updater(layout[category]);
+    return layout;
+  });
 }
 
 export async function appendImageToLayout(
   category: GalleryCategory,
   pathname: string,
-  url: string
-): Promise<void> {
-  await updateCategoryLayout(category, (current) =>
-    appendPathToLayout(current, pathname, url)
+  url: string,
+): Promise<GalleryLayout> {
+  return updateCategoryLayout(category, (current) =>
+    appendPathToLayout(current, pathname, url),
   );
 }
 
 export async function removeImageFromLayout(
   category: GalleryCategory,
-  pathname: string
-): Promise<void> {
-  await updateCategoryLayout(category, (current) =>
-    removePathFromLayout(current, pathname)
+  pathname: string,
+): Promise<GalleryLayout> {
+  return updateCategoryLayout(category, (current) =>
+    removePathFromLayout(current, pathname),
   );
 }

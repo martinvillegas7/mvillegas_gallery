@@ -17,7 +17,7 @@ import {
 } from "@/lib/categories";
 import {
   focalPointStyle,
-  parseGalleryImages,
+  parseImagesPayload,
   uniquePhotoTags,
   type GalleryImage,
 } from "@/lib/gallery-types";
@@ -25,7 +25,8 @@ import FocalPointEditor from "@/components/admin/focal-point-editor";
 import TagsEditor from "@/components/admin/tags-editor";
 import { sha256Blob } from "@/lib/file-hash";
 import { parseKnownHashes } from "@/lib/gallery-hashes";
-import { adminFetch, readApiError } from "@/components/admin/session";
+import { adminFetch, enqueueAdminWrite, readApiError } from "@/components/admin/session";
+import { MAX_UPLOAD_BYTES } from "@/lib/image-paths";
 
 const ACCEPTED_TYPES = ["image/jpeg", "image/jpg", "image/png", "image/webp"];
 
@@ -66,6 +67,33 @@ function slotIndexFromPoint(
   return null;
 }
 
+function errorText(data: unknown, fallback: string): string {
+  if (
+    typeof data === "object" &&
+    data !== null &&
+    "error" in data &&
+    typeof data.error === "string" &&
+    data.error.trim()
+  ) {
+    return data.error;
+  }
+  return fallback;
+}
+
+async function compressPhoto(file: File): Promise<File> {
+  const options = {
+    maxSizeMB: 0.5,
+    maxWidthOrHeight: 2000,
+    fileType: "image/jpeg" as const,
+    initialQuality: 0.8,
+  };
+  try {
+    return await imageCompression(file, { ...options, useWebWorker: true });
+  } catch {
+    return imageCompression(file, { ...options, useWebWorker: false });
+  }
+}
+
 type UploadStatus = {
   id: string;
   name: string;
@@ -90,6 +118,8 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
   const [isDraggingFiles, setIsDraggingFiles] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [statuses, setStatuses] = useState<UploadStatus[]>([]);
+  const [summary, setSummary] = useState("");
+  const [deleteMessage, setDeleteMessage] = useState("");
   const [deletingUrl, setDeletingUrl] = useState<string | null>(null);
   const [dragFrom, setDragFrom] = useState<number | null>(null);
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -101,17 +131,34 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
   const dragFromRef = useRef<number | null>(null);
   const hoverIndexRef = useRef<number | null>(null);
   const slotRectsRef = useRef<DOMRect[]>([]);
+  const layoutVersionRef = useRef(0);
+  const categoryRef = useRef(category);
+  const loadSeq = useRef(0);
+  const suppressDragRef = useRef(false);
 
   imagesRef.current = images;
+  categoryRef.current = category;
+
+  const applyPayload = (selected: GalleryCategory, imagesNext: GalleryImage[], updatedAt: number) => {
+    if (categoryRef.current !== selected) return;
+    imagesRef.current = imagesNext;
+    layoutVersionRef.current = updatedAt;
+    setImages(imagesNext);
+  };
 
   const loadImages = useCallback(async (selected: GalleryCategory) => {
+    const seq = loadSeq.current + 1;
+    loadSeq.current = seq;
     setLoading(true);
     setLoadError("");
+    setSummary("");
+    setDeleteMessage("");
 
     try {
       const response = await fetch(`/api/images?category=${selected}`, {
         cache: "no-store",
       });
+      if (seq !== loadSeq.current) return;
       if (!response.ok) {
         setLoadError(
           await readApiError(response, "No se pudieron cargar las fotos")
@@ -120,13 +167,15 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
         return;
       }
 
-      const data: unknown = await response.json();
-      setImages(parseGalleryImages(data));
+      const payload = parseImagesPayload(await response.json());
+      if (seq !== loadSeq.current) return;
+      applyPayload(selected, payload.images, payload.updatedAt);
     } catch {
+      if (seq !== loadSeq.current) return;
       setLoadError("Error de red al cargar las fotos de esta categoría.");
       setImages([]);
     } finally {
-      setLoading(false);
+      if (seq === loadSeq.current) setLoading(false);
     }
   }, []);
 
@@ -140,11 +189,12 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
     setSaveMessage("");
 
     try {
-      const response = await adminFetch("/api/images/layout", {
+      const response = await enqueueAdminWrite(() => adminFetch("/api/images/layout", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           category,
+          updatedAt: layoutVersionRef.current,
           order: nextImages.map((image) => image.pathname),
           hero: nextImages.find((image) => image.isHero)?.pathname ?? null,
           home: nextImages
@@ -161,16 +211,26 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
             nextImages.map((image) => [image.pathname, image.url])
           ),
         }),
-      });
+      }));
+
+      const data: unknown = await response.json().catch(() => null);
+      if (response.status === 409) {
+        const payload = parseImagesPayload(data);
+        applyPayload(category, payload.images, payload.updatedAt);
+        setActionError(
+          errorText(data, "La galería cambió en otra acción. Ya se actualizó la lista.")
+        );
+        return;
+      }
 
       if (!response.ok) {
-        setActionError(
-          await readApiError(response, "No se pudo guardar el orden")
-        );
+        setActionError(errorText(data, "No se pudo guardar el orden"));
         await loadImages(category);
         return;
       }
 
+      const payload = parseImagesPayload(data);
+      if (payload.updatedAt) layoutVersionRef.current = payload.updatedAt;
       setSaveMessage("Cambios guardados.");
     } catch {
       setActionError("Error de red al guardar el orden.");
@@ -225,6 +285,7 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
   };
 
   const processFiles = async (fileList: FileList | File[]) => {
+    const batchCategory = categoryRef.current;
     const files = Array.from(fileList).filter((file) => {
       return (
         ACCEPTED_TYPES.includes(file.type) ||
@@ -233,6 +294,7 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
     });
 
     if (files.length === 0) {
+      setSummary("");
       setStatuses([
         {
           id: "invalid",
@@ -245,13 +307,19 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
     }
 
     setUploading(true);
+    setSummary("");
+    setActionError("");
     setStatuses(
       files.map((file, index) => ({
-        id: `${index}-${file.name}`,
+        id: `${index}-${file.name}-${file.size}-${file.lastModified}`,
         name: file.name,
         state: "checking",
       }))
     );
+
+    let uploaded = 0;
+    let duplicates = 0;
+    let errors = 0;
 
     const existingHashes = new Set<string>();
     try {
@@ -263,18 +331,19 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
         }
       }
     } catch {
-      // If hashes cannot be loaded, the server still rejects duplicates.
+      // Si no se pueden leer los hashes, el servidor sigue rechazando duplicados.
     }
 
     const seenInBatch = new Set<string>();
 
     for (const [index, file] of files.entries()) {
-      const id = `${index}-${file.name}`;
+      const id = `${index}-${file.name}-${file.size}-${file.lastModified}`;
       try {
         updateStatus(id, { state: "checking" });
         const originalHash = await sha256Blob(file);
 
         if (existingHashes.has(originalHash) || seenInBatch.has(originalHash)) {
+          duplicates += 1;
           updateStatus(id, {
             state: "duplicate",
             message: "Ya estaba en la galería, se omitió.",
@@ -284,13 +353,18 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
 
         seenInBatch.add(originalHash);
         updateStatus(id, { state: "compressing" });
-        const compressed = await imageCompression(file, {
-          maxSizeMB: 0.5,
-          maxWidthOrHeight: 2000,
-          fileType: "image/jpeg",
-          useWebWorker: true,
-          initialQuality: 0.8,
-        });
+        const compressed = await compressPhoto(file);
+
+        if (compressed.size > MAX_UPLOAD_BYTES) {
+          seenInBatch.delete(originalHash);
+          errors += 1;
+          updateStatus(id, {
+            state: "error",
+            message:
+              "Sigue pesando más de 1.5 MB después de comprimirla. Prueba con otra foto.",
+          });
+          continue;
+        }
 
         updateStatus(id, { state: "uploading" });
         const formData = new FormData();
@@ -299,49 +373,83 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
           compressed,
           file.name.replace(/\.[^.]+$/, ".jpg")
         );
-        formData.append("category", category);
+        formData.append("category", batchCategory);
         formData.append("originalName", file.name);
         formData.append("originalHash", originalHash);
 
-        const response = await adminFetch("/api/images/upload", {
-          method: "POST",
-          body: formData,
+        const { response, data, listed } = await enqueueAdminWrite(async () => {
+          const response = await adminFetch("/api/images/upload", {
+            method: "POST",
+            body: formData,
+          });
+          const data: unknown = await response.json().catch(() => null);
+          if (!response.ok) return { response, data, listed: false };
+
+          const payload = parseImagesPayload(data);
+          const uploadedPath =
+            typeof data === "object" &&
+            data !== null &&
+            "pathname" in data &&
+            typeof data.pathname === "string"
+              ? data.pathname
+              : "";
+          const listed = Boolean(
+            uploadedPath && payload.images.some((image) => image.pathname === uploadedPath),
+          );
+          if (listed) applyPayload(batchCategory, payload.images, payload.updatedAt);
+          return { response, data, listed };
         });
 
         if (response.status === 409) {
           existingHashes.add(originalHash);
+          duplicates += 1;
           updateStatus(id, {
             state: "duplicate",
-            message: await readApiError(
-              response,
-              "Ya estaba en la galería, se omitió."
-            ),
+            message: errorText(data, "Ya estaba en la galería, se omitió."),
           });
           continue;
         }
 
         if (!response.ok) {
           seenInBatch.delete(originalHash);
+          errors += 1;
           updateStatus(id, {
             state: "error",
-            message: await readApiError(response, "Error al subir la imagen"),
+            message: errorText(data, "No se pudo subir. Inténtalo otra vez."),
+          });
+          continue;
+        }
+
+        if (!listed) {
+          seenInBatch.delete(originalHash);
+          errors += 1;
+          updateStatus(id, {
+            state: "error",
+            message: "La foto no apareció en la galería. Inténtalo otra vez.",
           });
           continue;
         }
 
         existingHashes.add(originalHash);
+        uploaded += 1;
         updateStatus(id, { state: "done" });
-      } catch (error) {
-        const message =
-          error instanceof Error
-            ? error.message
-            : "Error al comprimir o subir la imagen";
-        updateStatus(id, { state: "error", message });
+      } catch {
+        errors += 1;
+        updateStatus(id, {
+          state: "error",
+          message: "No se pudo preparar o subir la foto. Revisa la conexión e inténtalo otra vez.",
+        });
       }
     }
 
+    const parts: string[] = [];
+    if (uploaded) parts.push(uploaded === 1 ? "1 foto añadida" : `${uploaded} fotos añadidas`);
+    if (duplicates) {
+      parts.push(duplicates === 1 ? "1 ya estaba y se omitió" : `${duplicates} ya estaban y se omitieron`);
+    }
+    if (errors) parts.push(errors === 1 ? "1 no se pudo subir" : `${errors} no se pudieron subir`);
+    setSummary(parts.length ? `${parts.join(". ")}.` : "");
     setUploading(false);
-    await loadImages(category);
   };
 
   const handleDelete = async (image: GalleryImage) => {
@@ -352,25 +460,55 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
       return;
     }
 
+    await enqueueAdminWrite(async () => {
+    const selected = categoryRef.current;
+    const previous = imagesRef.current;
+    const previousVersion = layoutVersionRef.current;
+    const next = previous.filter((item) => item.pathname !== image.pathname);
+    imagesRef.current = next;
+    setImages(next);
     setDeletingUrl(image.url);
+    setDeleteMessage("Eliminando…");
+    setActionError("");
+    setSaveMessage("");
+
     try {
       const response = await adminFetch("/api/images/delete", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: image.url, pathname: image.pathname }),
       });
+      const data: unknown = await response.json().catch(() => null);
 
       if (!response.ok) {
-        window.alert(await readApiError(response, "No se pudo eliminar la foto"));
+        imagesRef.current = previous;
+        layoutVersionRef.current = previousVersion;
+        setImages(previous);
+        setDeleteMessage("");
+        setActionError(errorText(data, "No se pudo eliminar la foto. Sigue en la galería."));
         return;
       }
 
-      await loadImages(category);
+      const payload = parseImagesPayload(data);
+      if (
+        typeof data === "object" &&
+        data !== null &&
+        "images" in data &&
+        Array.isArray(data.images)
+      ) {
+        applyPayload(selected, payload.images, payload.updatedAt);
+      }
+      setDeleteMessage("Foto eliminada.");
     } catch {
-      window.alert("Error de red al eliminar la foto.");
+      imagesRef.current = previous;
+      layoutVersionRef.current = previousVersion;
+      setImages(previous);
+      setDeleteMessage("");
+      setActionError("Error de red al eliminar la foto. Sigue en la galería.");
     } finally {
       setDeletingUrl(null);
     }
+    });
   };
 
   return (
@@ -406,8 +544,9 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
         onDrop={(event) => {
           event.preventDefault();
           setIsDraggingFiles(false);
-          if (event.dataTransfer.files.length > 0) {
-            void processFiles(event.dataTransfer.files);
+          const dropped = Array.from(event.dataTransfer.files);
+          if (dropped.length > 0) {
+            void processFiles(dropped);
           }
         }}
         onClick={() => inputRef.current?.click()}
@@ -432,16 +571,22 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
           multiple
           className="hidden"
           onChange={(event) => {
-            if (event.target.files && event.target.files.length > 0) {
-              void processFiles(event.target.files);
-              event.target.value = "";
-            }
+            const selected = event.target.files;
+            if (!selected || selected.length === 0) return;
+            const picked = Array.from(selected);
+            event.target.value = "";
+            void processFiles(picked);
           }}
         />
       </div>
 
+      {summary ? (
+        <p className="text-sm text-foreground" role="status">
+          {summary}
+        </p>
+      ) : null}
       {statuses.length > 0 ? (
-        <ul className="space-y-2 text-sm">
+        <ul className="space-y-2 text-sm" aria-live="polite">
           {statuses.map((status) => (
             <li key={status.id}>
               {status.state === "checking" && (
@@ -487,6 +632,14 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
           la galería. Las fotos de la portada y de las tarjetas se cambian con el
           lápiz directamente en la página.
         </p>
+        {deleteMessage ? (
+          <p
+            className={`text-sm mb-3 ${deleteMessage.startsWith("Eliminando") ? "text-muted-foreground" : "text-green-700"}`}
+            role="status"
+          >
+            {deleteMessage}
+          </p>
+        ) : null}
         {saving ? (
           <p className="text-sm text-muted-foreground mb-3">Guardando...</p>
         ) : null}
@@ -511,6 +664,11 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
         ) : (
           <div
             ref={gridRef}
+            onPointerDownCapture={(event) => {
+              const target = event.target;
+              suppressDragRef.current =
+                target instanceof Element && Boolean(target.closest("[data-no-drag]"));
+            }}
             onDragOver={(event) => {
               if (event.dataTransfer.types.includes("Files")) {
                 return;
@@ -553,6 +711,11 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
                 data-slot="true"
                 draggable
                 onDragStart={(event) => {
+                  if (suppressDragRef.current) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                    return;
+                  }
                   event.dataTransfer.effectAllowed = "move";
                   event.dataTransfer.setData("text/plain", String(index));
                   const cards =
@@ -592,7 +755,7 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
                 <span className="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-0.5 rounded-full">
                   {previewIndex + 1}
                 </span>
-                <div className="absolute top-2 right-2 flex gap-1">
+                <div className="absolute top-2 right-2 flex gap-1" data-no-drag>
                   <button
                     type="button"
                     onPointerDown={(event) => event.stopPropagation()}
@@ -626,7 +789,11 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
                   <button
                     type="button"
                     onPointerDown={(event) => event.stopPropagation()}
-                    onClick={() => void handleDelete(image)}
+                    onClick={(event) => {
+                      event.preventDefault();
+                      event.stopPropagation();
+                      void handleDelete(image);
+                    }}
                     disabled={deletingUrl === image.url}
                     className="bg-black/60 text-white hover:text-red-300 disabled:opacity-50 cursor-pointer rounded-full p-1.5"
                     aria-label={`Eliminar ${image.alt}`}
@@ -636,6 +803,7 @@ export default function PhotosTab({ fixedCategory }: { fixedCategory?: GalleryCa
                 </div>
                 <div
                   className="absolute inset-x-0 bottom-0 bg-black/65 px-2 py-2 space-y-2"
+                  data-no-drag
                   onPointerDown={(event) => event.stopPropagation()}
                 >
                   <p className="text-white text-xs truncate">{image.alt}</p>

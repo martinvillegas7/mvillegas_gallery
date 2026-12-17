@@ -3,7 +3,7 @@ import { requireAdmin, unauthorizedResponse } from "@/lib/auth";
 import {
   getSiteContent,
   mergeSiteContent,
-  saveSiteContent,
+  updateSiteContent,
 } from "@/lib/site-content";
 
 export const runtime = "nodejs";
@@ -33,8 +33,10 @@ export async function PUT(request: NextRequest) {
 
   try {
     const body: unknown = await request.json();
-    const content = { ...mergeSiteContent(body), updatedAt: Date.now() };
-    await saveSiteContent(content);
+    const content = await updateSiteContent(() => ({
+      ...mergeSiteContent(body),
+      updatedAt: Date.now(),
+    }));
     return NextResponse.json(content);
   } catch (error) {
     console.error("Error saving site content:", error);
@@ -70,27 +72,27 @@ export async function PATCH(request: NextRequest) {
     if (!isRecord(body)) {
       return NextResponse.json({ error: "Cambio no válido" }, { status: 400 });
     }
-    const content = await getSiteContent({ fresh: true });
-    applyMap(content.texts, body.texts);
-    applyMap(content.photos, body.photos);
-    if (isRecord(body.lists)) {
-      for (const [key, list] of Object.entries(body.lists)) {
-        if (key.length > 200) continue;
-        if (list === null) delete content.lists[key];
-        else if (Array.isArray(list)) {
-          content.lists[key] = list.filter((item): item is string => typeof item === "string").slice(0, 60);
+    const content = await updateSiteContent((current) => {
+      applyMap(current.texts, body.texts);
+      applyMap(current.photos, body.photos);
+      if (isRecord(body.lists)) {
+        for (const [key, list] of Object.entries(body.lists)) {
+          if (key.length > 200) continue;
+          if (list === null) delete current.lists[key];
+          else if (Array.isArray(list)) {
+            current.lists[key] = list.filter((item): item is string => typeof item === "string").slice(0, 60);
+          }
         }
       }
-    }
-    if (isRecord(body.contact)) {
-      if (typeof body.contact.instagram === "string") content.contact.instagram = body.contact.instagram.trim();
-      if (typeof body.contact.email === "string") content.contact.email = body.contact.email.trim();
-    }
-    if (isRecord(body.about) && typeof body.about.text === "string") {
-      content.about.text = body.about.text;
-    }
-    content.updatedAt = Date.now();
-    await saveSiteContent(content);
+      if (isRecord(body.contact)) {
+        if (typeof body.contact.instagram === "string") current.contact.instagram = body.contact.instagram.trim();
+        if (typeof body.contact.email === "string") current.contact.email = body.contact.email.trim();
+      }
+      if (isRecord(body.about) && typeof body.about.text === "string") {
+        current.about.text = body.about.text;
+      }
+      return current;
+    });
     return NextResponse.json(content);
   } catch (error) {
     console.error("Error patching site content:", error);

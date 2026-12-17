@@ -12,7 +12,7 @@ import { useLocale } from "@/components/use-locale";
 import { getDictionary } from "@/lib/i18n";
 import type { TextProps } from "@/lib/site-content-types";
 import { isGalleryCategory } from "@/lib/categories";
-import { EditableText, EditGalleryButton, PhotoChooser, patchContent, reloadSoon, useAdmin } from "@/components/admin/edit-mode";
+import { EditableText, EditGalleryButton, PhotoChooser, patchContent, useAdmin } from "@/components/admin/edit-mode";
 import { ChevronLeft, ChevronRight, GripVertical, Pencil, Plus, RotateCcw, X } from "lucide-react";
 
 export type PortfolioTab = {
@@ -20,6 +20,8 @@ export type PortfolioTab = {
   label: string;
   href: string | null;
   photos: GalleryImage[];
+  // Fotos que salen si no hay una selección hecha a mano.
+  automatic: GalleryImage[];
   // true si las fotos de esta pestaña se eligieron a mano en el modo edición.
   curated?: boolean;
 };
@@ -52,6 +54,8 @@ export default function PortfolioTabs({
   // guardan con el botón de abajo.
   const { editing } = useAdmin();
   const [drafts, setDrafts] = useState<Record<string, GalleryImage[]>>({});
+  const [applied, setApplied] = useState<Record<string, GalleryImage[] | null>>({});
+  const [savedNote, setSavedNote] = useState("");
   const [dragIndex, setDragIndex] = useState<number | null>(null);
   const [overIndex, setOverIndex] = useState<number | null>(null);
   const [chooser, setChooser] = useState<{ index: number | null } | null>(null);
@@ -59,7 +63,14 @@ export default function PortfolioTabs({
   const [saveError, setSaveError] = useState("");
 
   if (!current) return null;
-  const photos = (editing ? drafts[current.key] : undefined) ?? current.photos;
+  const committed = (tab: PortfolioTab): GalleryImage[] => {
+    if (!(tab.key in applied)) return tab.photos;
+    const value = applied[tab.key];
+    return value === null ? tab.automatic : value;
+  };
+  const manual =
+    current.key in applied ? applied[current.key] !== null : Boolean(current.curated);
+  const photos = (editing ? drafts[current.key] : undefined) ?? committed(current);
   const dirtyKeys = Object.keys(drafts);
   const update = (next: GalleryImage[]) => setDrafts((all) => ({ ...all, [current.key]: next }));
   const move = (from: number, to: number) => {
@@ -72,20 +83,58 @@ export default function PortfolioTabs({
   const save = async (lists: Record<string, string[] | null>) => {
     setSaving(true);
     setSaveError("");
+    setSavedNote("");
     const failed = await patchContent({ lists });
     if (failed) {
       setSaveError(failed);
       setSaving(false);
-      return;
+      return false;
     }
-    reloadSoon();
+    setSaving(false);
+    return true;
   };
-  const saveAll = () =>
-    save(
+  const note = (text: string) => {
+    setSavedNote(text);
+    window.setTimeout(() => setSavedNote(""), 2500);
+  };
+  const saveAll = () => {
+    const snapshot = drafts;
+    void save(
       Object.fromEntries(
-        Object.entries(drafts).map(([key, list]) => [`portfolio-${key}`, list.map((photo) => photo.pathname)]),
+        Object.entries(snapshot).map(([key, list]) => [`portfolio-${key}`, list.map((photo) => photo.pathname)]),
       ),
-    );
+    ).then((ok) => {
+      if (!ok) return;
+      setApplied((all) => ({ ...all, ...snapshot }));
+      setDrafts({});
+      note("Cambios guardados.");
+    });
+  };
+  const restoreAutomatic = () => {
+    const key = current.key;
+    const previousApplied = applied[key];
+    const hadApplied = key in applied;
+    const previousDraft = drafts[key];
+    setDrafts((all) => {
+      const next = { ...all };
+      delete next[key];
+      return next;
+    });
+    setApplied((all) => ({ ...all, [key]: null }));
+    void save({ [`portfolio-${key}`]: null }).then((ok) => {
+      if (ok) {
+        note("Se volvió a las fotos automáticas.");
+        return;
+      }
+      setApplied((all) => {
+        const next = { ...all };
+        if (!hadApplied) delete next[key];
+        else next[key] = previousApplied ?? null;
+        return next;
+      });
+      if (previousDraft) setDrafts((all) => ({ ...all, [key]: previousDraft }));
+    });
+  };
   const defaultCategory = isGalleryCategory(current.key) ? current.key : current.key === "mascotas" ? "eventos" : undefined;
 
   return (
@@ -130,12 +179,18 @@ export default function PortfolioTabs({
             <button
               type="button"
               disabled={saving}
-              onClick={() => void save({ [`portfolio-${current.key}`]: null })}
+              onClick={restoreAutomatic}
               className="inline-flex items-center gap-2 rounded-full border border-border bg-white/70 pl-3 pr-4 py-2 text-sm cursor-pointer"
               title="Quita tu selección y vuelve a mostrar las primeras fotos de la galería"
             >
               <RotateCcw size={14} /> Automáticas
             </button>
+            {savedNote ? <p className="text-sm text-green-700 mr-auto">{savedNote}</p> : null}
+            {saveError ? (
+              <p className="text-sm text-red-600" role="alert">
+                {saveError}
+              </p>
+            ) : null}
             {isGalleryCategory(current.key) ? <EditGalleryButton category={current.key} /> : null}
           </div>
         ) : null}
@@ -145,7 +200,7 @@ export default function PortfolioTabs({
           items={photos}
           getKey={(photo) => photo.pathname}
           getRatio={(photo) => (photo.width && photo.height ? photo.height / photo.width : undefined)}
-          strictOrder={editing || Boolean(current.curated)}
+          strictOrder={editing || manual}
           renderItem={(photo, index) => {
             const image = (
               <img
@@ -164,7 +219,17 @@ export default function PortfolioTabs({
             return (
               <div
                 draggable
+                onPointerDownCapture={(event) => {
+                  const target = event.target;
+                  const blocked =
+                    target instanceof Element && Boolean(target.closest("[data-no-drag]"));
+                  event.currentTarget.draggable = !blocked;
+                }}
                 onDragStart={(event) => {
+                  if (!event.currentTarget.draggable) {
+                    event.preventDefault();
+                    return;
+                  }
                   setDragIndex(index);
                   event.dataTransfer.effectAllowed = "move";
                   event.dataTransfer.setData("text/plain", String(index));
@@ -194,7 +259,7 @@ export default function PortfolioTabs({
                 <span className="absolute top-2 left-2 flex items-center gap-1 rounded-full bg-black/70 text-white text-xs pl-1 pr-2 py-1 pointer-events-none font-sans">
                   <GripVertical size={14} /> {index + 1}
                 </span>
-                <div className="absolute top-2 right-2 flex gap-1.5">
+                <div className="absolute top-2 right-2 flex gap-1.5" data-no-drag>
                   <button type="button" onClick={() => setChooser({ index })} className={control} aria-label="Cambiar esta foto" title="Cambiar esta foto">
                     <Pencil size={14} />
                   </button>
@@ -208,7 +273,7 @@ export default function PortfolioTabs({
                     <X size={15} />
                   </button>
                 </div>
-                <div className="absolute bottom-2 right-2 flex gap-1.5 lg:hidden">
+                <div className="absolute bottom-2 right-2 flex gap-1.5 lg:hidden" data-no-drag>
                   <button type="button" onClick={() => move(index, index - 1)} disabled={index === 0} className={`${control} disabled:opacity-40`} aria-label="Mover antes">
                     <ChevronLeft size={16} />
                   </button>
