@@ -37,7 +37,11 @@ export type CategoryLayout = {
   urls: Record<string, string>;
 };
 
-export type GalleryLayout = Record<GalleryCategory, CategoryLayout>;
+export type GalleryLayout = Record<GalleryCategory, CategoryLayout> & {
+  // Sube en cada guardado. El admin lo manda de vuelta para no pisar
+  // una foto recién añadida o borrada con una lista más vieja.
+  updatedAt: number;
+};
 
 export function emptyCategoryLayout(): CategoryLayout {
   return {
@@ -56,6 +60,7 @@ export function emptyGalleryLayout(): GalleryLayout {
     retratos: emptyCategoryLayout(),
     eventos: emptyCategoryLayout(),
     viajes: emptyCategoryLayout(),
+    updatedAt: 0,
   };
 }
 
@@ -218,7 +223,25 @@ export function parseGalleryLayout(value: unknown): GalleryLayout {
     layout[category] = parseCategoryLayout(data[category]);
   }
 
+  const updatedAt = data.updatedAt;
+  layout.updatedAt =
+    typeof updatedAt === "number" && Number.isFinite(updatedAt) ? updatedAt : 0;
+
   return layout;
+}
+
+export function parseImagesPayload(value: unknown): {
+  images: GalleryImage[];
+  updatedAt: number;
+} {
+  const updatedAt =
+    isRecord(value) &&
+    typeof value.updatedAt === "number" &&
+    Number.isFinite(value.updatedAt)
+      ? value.updatedAt
+      : 0;
+
+  return { images: parseGalleryImages(value), updatedAt };
 }
 
 export function parseGalleryImages(value: unknown): GalleryImage[] {

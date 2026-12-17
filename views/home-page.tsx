@@ -45,12 +45,14 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     pickPhoto(galleries, "eventos", "eventos/dsc07048"),
   ].filter((image): image is GalleryImage => Boolean(image) && !marked.includes(image as GalleryImage));
   const defaults = [...marked, ...fallback];
-  const heroPhotos = [1, 2, 3].map((n, index) => chosen(`hero-${n}`) ?? defaults[index] ?? null);
+  const heroFallbacks = [0, 1, 2].map((index) => defaults[index] ?? null);
+  const heroPhotos = [1, 2, 3].map((n, index) => chosen(`hero-${n}`) ?? heroFallbacks[index]);
 
   // Foto de cada tarjeta de servicios: la elegida con el lápiz, o la marcada
   // antes con la estrella, o la de siempre.
-  const cardPhoto = (category: "eventos" | "retratos" | "naturaleza", file: string) =>
-    chosen(`card-${category}`) ?? galleries[category].find((image) => image.isHero) ?? pickPhoto(galleries, category, file);
+  const cardFallback = (category: "eventos" | "retratos" | "naturaleza", file: string) =>
+    galleries[category].find((image) => image.isHero) ?? pickPhoto(galleries, category, file);
+  const petsFallback = pickPhoto(galleries, "eventos", "eventos/dsc07543");
 
   const s = t.services.items;
   const card = (key: keyof typeof s) => ({
@@ -61,22 +63,26 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   const services: Service[] = [
     {
       ...card("eventos"),
-      photo: cardPhoto("eventos", "eventos/dsc6360"),
+      photo: chosen("card-eventos") ?? cardFallback("eventos", "eventos/dsc6360"),
+      fallback: cardFallback("eventos", "eventos/dsc6360"),
       links: [{ label: t.services.seePhotos, href: path(locale, "eventos") }],
     },
     {
       ...card("retratos"),
-      photo: cardPhoto("retratos", "retratos/1c898c8c"),
+      photo: chosen("card-retratos") ?? cardFallback("retratos", "retratos/1c898c8c"),
+      fallback: cardFallback("retratos", "retratos/1c898c8c"),
       links: [{ label: t.services.seePhotos, href: path(locale, "retratos") }],
     },
     {
       ...card("mascotas"),
-      photo: chosen("card-mascotas") ?? pickPhoto(galleries, "eventos", "eventos/dsc07543"),
+      photo: chosen("card-mascotas") ?? petsFallback,
+      fallback: petsFallback,
       links: [{ label: t.services.seePhotos, href: `${path(locale, "home")}?portafolio=mascotas#portafolio` }],
     },
     {
       ...card("naturaleza"),
-      photo: cardPhoto("naturaleza", "naturaleza/20260606-dsc3560"),
+      photo: chosen("card-naturaleza") ?? cardFallback("naturaleza", "naturaleza/20260606-dsc3560"),
+      fallback: cardFallback("naturaleza", "naturaleza/20260606-dsc3560"),
       links: [
         { label: t.categories.naturaleza, href: path(locale, "naturaleza") },
         { label: t.categories.viajes, href: path(locale, "viajes") },
@@ -84,9 +90,10 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     },
   ];
 
-  const printPhotos = PRINT_PICKS.map(
-    (file, index) => chosen(`prints-${index + 1}`) ?? galleries.naturaleza.find((image) => image.pathname.includes(file)) ?? null,
+  const printFallbacks = PRINT_PICKS.map(
+    (file) => galleries.naturaleza.find((image) => image.pathname.includes(file)) ?? null,
   );
+  const printPhotos = printFallbacks.map((photo, index) => chosen(`prints-${index + 1}`) ?? photo);
 
   // Fotos de cada pestaña del portafolio: las elegidas con el lápiz (en ese
   // orden) o, si no hay, las primeras de cada galería.
@@ -98,35 +105,59 @@ export default async function HomePage({ locale }: { locale: Locale }) {
       .filter((image): image is GalleryImage => Boolean(image));
   };
 
-  // Eventos y retratos primero: es lo que se contrata en Medellín.
   const order = ["eventos", "retratos", "naturaleza", "viajes"] as const;
+  const automaticByCategory = {
+    eventos: galleries.eventos.slice(0, PORTFOLIO_PER_TAB),
+    retratos: galleries.retratos.slice(0, PORTFOLIO_PER_TAB),
+    naturaleza: galleries.naturaleza.slice(0, PORTFOLIO_PER_TAB),
+    viajes: galleries.viajes.slice(0, PORTFOLIO_PER_TAB),
+  };
   const tabs: PortfolioTab[] = order.map((category) => ({
     key: category,
     label: t.categories[category],
     href: path(locale, category),
-    photos: pickedList(category) ?? galleries[category].slice(0, PORTFOLIO_PER_TAB),
+    photos: pickedList(category) ?? automaticByCategory[category],
+    automatic: automaticByCategory[category],
     curated: Boolean(content.lists[`portfolio-${category}`]),
   }));
-  const pets =
-    pickedList("mascotas") ??
-    PETS.map((file) => galleries.eventos.find((image) => image.pathname.includes(`eventos/${file}`))).filter(
-      (image): image is GalleryImage => Boolean(image),
-    );
+  const automaticPets = PETS.map((file) => galleries.eventos.find((image) => image.pathname.includes(`eventos/${file}`))).filter(
+    (image): image is GalleryImage => Boolean(image),
+  );
+  const pets = pickedList("mascotas") ?? automaticPets;
   if (pets.length > 0) {
-    tabs.splice(2, 0, { key: "mascotas", label: t.portfolio.pets, href: null, photos: pets, curated: Boolean(content.lists["portfolio-mascotas"]) });
+    tabs.splice(2, 0, {
+      key: "mascotas",
+      label: t.portfolio.pets,
+      href: null,
+      photos: pets,
+      automatic: automaticPets,
+      curated: Boolean(content.lists["portfolio-mascotas"]),
+    });
   }
-  let all = pickedList("todos");
-  if (!all) {
-    all = [];
-    for (let i = 0; all.length < 12 && i < PORTFOLIO_PER_TAB; i += 1) {
-      for (const tab of tabs) {
-        if (tab.key === "mascotas") continue;
-        if (tab.photos[i] && all.length < 12) all.push(tab.photos[i]);
-      }
+  const automaticAll: GalleryImage[] = [];
+  for (let i = 0; automaticAll.length < 12 && i < PORTFOLIO_PER_TAB; i += 1) {
+    for (const tab of tabs) {
+      if (tab.key === "mascotas") continue;
+      const photo = tab.photos[i];
+      if (photo && automaticAll.length < 12) automaticAll.push(photo);
     }
   }
-  tabs.unshift({ key: "todos", label: t.portfolio.all, href: null, photos: all, curated: Boolean(content.lists["portfolio-todos"]) });
-  await Promise.all(tabs.map(async (tab) => { tab.photos = await withSizes(tab.photos); }));
+  const all = pickedList("todos") ?? automaticAll;
+  tabs.unshift({
+    key: "todos",
+    label: t.portfolio.all,
+    href: null,
+    photos: all,
+    automatic: automaticAll,
+    curated: Boolean(content.lists["portfolio-todos"]),
+  });
+  await Promise.all(
+    tabs.map(async (tab) => {
+      const [photos, automatic] = await Promise.all([withSizes(tab.photos), withSizes(tab.automatic)]);
+      tab.photos = photos;
+      tab.automatic = automatic;
+    }),
+  );
 
   const portfolioTitle = tx("portfolio.title", `${t.portfolio.titleStart} *${t.portfolio.titleEm}*`);
 
@@ -135,6 +166,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
       <Header />
       <Hero
         photos={heroPhotos}
+        fallbacks={heroFallbacks}
         locale={locale}
         eyebrow={tx("hero.eyebrow", t.hero.eyebrow)}
         title={tx("hero.title", t.hero.title)}
@@ -146,6 +178,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
       </Suspense>
       <PrintsBand
         photos={printPhotos}
+        fallbacks={printFallbacks}
         locale={locale}
         eyebrow={tx("printsBand.eyebrow", t.printsBand.eyebrow)}
         title={tx("printsBand.title", `${t.printsBand.titleStart} *${t.printsBand.titleEm}*`)}

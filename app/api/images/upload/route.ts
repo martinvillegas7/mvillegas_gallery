@@ -1,4 +1,4 @@
-import { put } from "@vercel/blob";
+import { del, put } from "@vercel/blob";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin, unauthorizedResponse } from "@/lib/auth";
 import { isGalleryCategory } from "@/lib/categories";
@@ -10,10 +10,11 @@ import {
   registerImageHashes,
   sha256Buffer,
 } from "@/lib/gallery-hashes-store";
+import { imagesForCategory } from "@/lib/images";
+import { MAX_UPLOAD_BYTES } from "@/lib/image-paths";
 
 export const runtime = "nodejs";
 
-const MAX_UPLOAD_BYTES = 1.5 * 1024 * 1024;
 const ALLOWED_TYPES = new Set([
   "image/jpeg",
   "image/jpg",
@@ -50,7 +51,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json(
         {
           error:
-            "El archivo supera el tamaño máximo permitido (1.5 MB). Comprueba que la compresión se haya aplicado.",
+            "El archivo supera 1.5 MB. Comprueba que la compresión del navegador se haya aplicado e inténtalo otra vez.",
         },
         { status: 413 }
       );
@@ -98,25 +99,43 @@ export async function POST(request: NextRequest) {
       contentType: "image/jpeg",
     });
 
+    let layout;
     try {
-      await appendImageToLayout(categoryValue, blob.pathname, blob.url);
+      layout = await appendImageToLayout(categoryValue, blob.pathname, blob.url);
+    } catch (error) {
+      console.error("Image uploaded but layout could not be updated:", error);
+      await del(blob.url).catch((deleteError: unknown) => {
+        console.error("Could not roll back the uploaded blob:", deleteError);
+      });
+      return NextResponse.json(
+        {
+          error:
+            "No se pudo guardar la foto en la galería. No se ha publicado. Inténtalo otra vez.",
+        },
+        { status: 500 }
+      );
+    }
+
+    try {
       await registerImageHashes({
         pathname: blob.pathname,
         originalHash,
         blobHash,
       });
     } catch (error) {
-      console.error("Image uploaded but layout could not be updated:", error);
+      console.error("Image saved but hashes could not be updated:", error);
     }
 
     return NextResponse.json({
       url: blob.url,
       pathname: blob.pathname,
+      images: imagesForCategory(layout, categoryValue),
+      updatedAt: layout.updatedAt,
     });
   } catch (error) {
     console.error("Error uploading image to Blob:", error);
     return NextResponse.json(
-      { error: "No se pudo subir la imagen a Vercel Blob" },
+      { error: "No se pudo subir la imagen. Inténtalo otra vez." },
       { status: 500 }
     );
   }

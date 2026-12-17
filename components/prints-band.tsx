@@ -10,13 +10,14 @@ import { EditablePhoto, EditableText } from "@/components/admin/edit-mode";
 // Franja de impresiones en el inicio.
 type PrintsBandProps = {
   photos: (GalleryImage | null)[];
+  fallbacks: (GalleryImage | null)[];
   locale: Locale;
   eyebrow: TextProps;
   title: TextProps;
   text: TextProps;
 };
 
-export default function PrintsBand({ photos, locale, eyebrow, title, text }: PrintsBandProps) {
+export default function PrintsBand({ photos, fallbacks, locale, eyebrow, title, text }: PrintsBandProps) {
   const t = getDictionary(locale);
   if (photos.every((photo) => !photo)) return null;
   const href = path(locale, "impresiones");
@@ -40,7 +41,7 @@ export default function PrintsBand({ photos, locale, eyebrow, title, text }: Pri
         <div className="grid grid-cols-3 gap-3 md:gap-4">
           {photos.slice(0, 3).map((photo, index) => (
             <ScrollReveal key={index} delay={index * 80}>
-              <EditablePhoto slot={`prints-${index + 1}`} current={photo?.pathname} defaultCategory="naturaleza" className={index === 1 ? "lg:translate-y-6" : ""}>
+              <EditablePhoto slot={`prints-${index + 1}`} current={photo?.pathname} fallback={fallbacks[index] ?? null} defaultCategory="naturaleza" className={index === 1 ? "lg:translate-y-6" : ""}>
               <Link href={href} tabIndex={-1} aria-hidden="true">
                 <Photo
                   photo={photo}

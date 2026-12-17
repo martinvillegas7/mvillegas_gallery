@@ -9,13 +9,14 @@ import { getDictionary, type Locale } from "@/lib/i18n";
 type HeroProps = {
   // Las 3 fotos de la portada: la primera va grande.
   photos: (GalleryImage | null)[];
+  fallbacks: (GalleryImage | null)[];
   locale: Locale;
   eyebrow: TextProps;
   title: TextProps;
   subtitle: TextProps;
 };
 
-const Hero = ({ photos, locale, eyebrow, title, subtitle }: HeroProps) => {
+const Hero = ({ photos, fallbacks, locale, eyebrow, title, subtitle }: HeroProps) => {
   const t = getDictionary(locale).hero;
   const [main = null, second = null, third = null] = photos;
   return (
@@ -46,14 +47,14 @@ const Hero = ({ photos, locale, eyebrow, title, subtitle }: HeroProps) => {
         </div>
 
         <div className="grid grid-cols-[2fr_1fr] gap-3 md:gap-4 h-[460px] sm:h-[560px] lg:h-[min(680px,calc(100dvh-9rem))]">
-          <EditablePhoto slot="hero-1" current={main?.pathname} className="h-full min-h-0" label="Cambiar la foto grande de la portada">
+          <EditablePhoto slot="hero-1" current={main?.pathname} fallback={fallbacks[0] ?? null} className="h-full min-h-0" label="Cambiar la foto grande de la portada">
             <Photo photo={main} alt="Foto de portada" locale={locale} sizes="(min-width: 1024px) 38vw, 66vw" className="h-full" priority />
           </EditablePhoto>
           <div className="grid grid-rows-2 gap-3 md:gap-4 min-h-0">
-            <EditablePhoto slot="hero-2" current={second?.pathname} className="h-full min-h-0" label="Cambiar foto de la portada">
+            <EditablePhoto slot="hero-2" current={second?.pathname} fallback={fallbacks[1] ?? null} className="h-full min-h-0" label="Cambiar foto de la portada">
               <Photo photo={second} alt="Foto de portada" locale={locale} sizes="(min-width: 1024px) 19vw, 33vw" className="h-full" priority />
             </EditablePhoto>
-            <EditablePhoto slot="hero-3" current={third?.pathname} className="h-full min-h-0" label="Cambiar foto de la portada">
+            <EditablePhoto slot="hero-3" current={third?.pathname} fallback={fallbacks[2] ?? null} className="h-full min-h-0" label="Cambiar foto de la portada">
               <Photo photo={third} alt="Foto de portada" locale={locale} sizes="(min-width: 1024px) 19vw, 33vw" className="h-full" priority />
             </EditablePhoto>
           </div>

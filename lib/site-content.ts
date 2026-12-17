@@ -1,10 +1,10 @@
-import { put } from "@vercel/blob";
-import { fetchBlobJson } from "@/lib/blob-json";
+import { fetchBlobJson, mutateBlobJson } from "@/lib/blob-json";
 import {
   SITE_CONTENT_CACHE_TAG,
   revalidateSiteContentCache,
 } from "@/lib/gallery-cache";
 import {
+  DEFAULT_SITE_CONTENT,
   mergeSiteContent,
   type SiteContent,
 } from "@/lib/site-content-types";
@@ -33,12 +33,19 @@ export async function getSiteContent(options?: {
   return mergeSiteContent(data ?? {});
 }
 
-export async function saveSiteContent(content: SiteContent): Promise<void> {
-  await put(SITE_CONTENT_PATH, JSON.stringify(content, null, 2), {
-    access: "public",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: "application/json",
-  });
+export async function updateSiteContent(
+  mutator: (current: SiteContent) => SiteContent,
+): Promise<SiteContent> {
+  const content = await mutateBlobJson(
+    SITE_CONTENT_PATH,
+    DEFAULT_SITE_CONTENT,
+    (data) => mergeSiteContent(data),
+    (current) => {
+      const next = mutator(current);
+      next.updatedAt = Date.now();
+      return next;
+    },
+  );
   revalidateSiteContentCache();
+  return content;
 }

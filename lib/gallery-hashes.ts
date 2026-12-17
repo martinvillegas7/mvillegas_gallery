@@ -6,6 +6,7 @@ export type HashEntry = {
 
 export type GalleryHashes = {
   entries: HashEntry[];
+  updatedAt: number;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -13,7 +14,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function emptyGalleryHashes(): GalleryHashes {
-  return { entries: [] };
+  return { entries: [], updatedAt: 0 };
 }
 
 export function parseGalleryHashes(value: unknown): GalleryHashes {
@@ -43,7 +44,11 @@ export function parseGalleryHashes(value: unknown): GalleryHashes {
     ];
   });
 
-  return { entries };
+  const updatedAt = value.updatedAt;
+  return {
+    entries,
+    updatedAt: typeof updatedAt === "number" && Number.isFinite(updatedAt) ? updatedAt : 0,
+  };
 }
 
 export function parseKnownHashes(value: unknown): string[] {
@@ -88,14 +93,25 @@ export function findDuplicateEntry(
   );
 }
 
+function sameHash(left: string | null, right: string | null): boolean {
+  return Boolean(left && right && left === right);
+}
+
 export function upsertHashEntry(
   store: GalleryHashes,
   entry: HashEntry
 ): GalleryHashes {
-  const without = store.entries.filter(
-    (item) => item.pathname !== entry.pathname
-  );
-  return { entries: [...without, entry] };
+  const without = store.entries.filter((item) => {
+    if (item.pathname === entry.pathname) return false;
+    // Una foto borrada puede dejar el hash colgado. Al volver a subirla
+    // se reemplaza esa ficha, no se acumula otra.
+    if (sameHash(item.originalHash, entry.originalHash)) return false;
+    if (sameHash(item.blobHash, entry.blobHash)) return false;
+    if (sameHash(item.blobHash, entry.originalHash)) return false;
+    if (sameHash(item.originalHash, entry.blobHash)) return false;
+    return true;
+  });
+  return { ...store, entries: [...without, entry] };
 }
 
 export function removeHashEntry(
@@ -103,6 +119,30 @@ export function removeHashEntry(
   pathname: string
 ): GalleryHashes {
   return {
+    ...store,
     entries: store.entries.filter((item) => item.pathname !== pathname),
   };
+}
+
+// Un hash solo cuenta si la foto sigue en la galería. Si se borró y el
+// registro del hash se quedó atrás, se puede volver a subir.
+export function findLiveDuplicate(
+  store: GalleryHashes,
+  originalHash: string | null,
+  blobHash: string | null,
+  livePathnames: ReadonlySet<string>,
+): HashEntry | null {
+  const entry = findDuplicateEntry(store, originalHash, blobHash);
+  if (!entry || !livePathnames.has(entry.pathname)) return null;
+  return entry;
+}
+
+export function liveContentHashes(
+  store: GalleryHashes,
+  livePathnames: ReadonlySet<string>,
+): string[] {
+  return allKnownHashes({
+    ...store,
+    entries: store.entries.filter((entry) => livePathnames.has(entry.pathname)),
+  });
 }

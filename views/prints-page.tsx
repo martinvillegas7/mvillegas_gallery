@@ -17,11 +17,13 @@ export default async function PrintsPage({ locale }: { locale: Locale }) {
   const tx = textProps(content, locale);
   const nature = galleries.naturaleza;
   const chosenPath = content.photos["prints-page"];
-  const photo =
-    (chosenPath ? Object.values(galleries).flat().find((image) => image.pathname === chosenPath) : undefined) ??
+  const fallback =
     nature.find((image) => image.pathname.includes("naturaleza/dsc5324")) ??
     nature[0] ??
     null;
+  const photo =
+    (chosenPath ? Object.values(galleries).flat().find((image) => image.pathname === chosenPath) : undefined) ??
+    fallback;
 
   return (
     <main className="w-full overflow-hidden">
@@ -58,7 +60,7 @@ export default async function PrintsPage({ locale }: { locale: Locale }) {
               </a>
             </div>
           </div>
-          <EditablePhoto slot="prints-page" current={photo?.pathname} defaultCategory="naturaleza">
+          <EditablePhoto slot="prints-page" current={photo?.pathname} fallback={fallback} defaultCategory="naturaleza">
           <div className="relative aspect-[4/5] bg-muted overflow-hidden rounded-2xl">
             {photo && (
               <img

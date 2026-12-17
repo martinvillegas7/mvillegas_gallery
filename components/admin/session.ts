@@ -11,6 +11,19 @@ export async function adminFetch(input: string, init: RequestInit = {}): Promise
   return fetch(input, { ...init, credentials: "same-origin" });
 }
 
+// Las escrituras del admin van de una en una: si no, dos cambios seguidos
+// pueden leer el mismo JSON y el segundo pisa al primero.
+let writeQueue: Promise<unknown> = Promise.resolve();
+
+export function enqueueAdminWrite<T>(task: () => Promise<T>): Promise<T> {
+  const run = writeQueue.then(task, task);
+  writeQueue = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  return run;
+}
+
 export async function checkAdminSession(): Promise<boolean> {
   try {
     const response = await fetch("/api/admin/session", { cache: "no-store", credentials: "same-origin" });

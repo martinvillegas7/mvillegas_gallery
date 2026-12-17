@@ -1,10 +1,14 @@
-import { createHash } from "crypto";
-import { put } from "@vercel/blob";
+import { mutateBlobJson } from "@/lib/blob-json";
 import { fetchBlobJson } from "@/lib/blob-json";
+import { createHash } from "crypto";
 import {
-  allKnownHashes,
+  allLayoutPathnames,
+  getGalleryLayout,
+} from "@/lib/gallery-layout";
+import {
   emptyGalleryHashes,
-  findDuplicateEntry,
+  findLiveDuplicate,
+  liveContentHashes,
   parseGalleryHashes,
   removeHashEntry,
   upsertHashEntry,
@@ -13,6 +17,7 @@ import {
 } from "@/lib/gallery-hashes";
 
 export const GALLERY_HASHES_PATH = "gallery-hashes.json";
+const HASHES_TAG = "gallery-hashes";
 
 export function sha256Buffer(data: Buffer): string {
   return createHash("sha256").update(data).digest("hex");
@@ -21,7 +26,7 @@ export function sha256Buffer(data: Buffer): string {
 export async function getGalleryHashes(): Promise<GalleryHashes> {
   const data = await fetchBlobJson(GALLERY_HASHES_PATH, {
     fresh: true,
-    tag: "gallery-hashes",
+    tag: HASHES_TAG,
   });
 
   if (data == null) {
@@ -31,34 +36,49 @@ export async function getGalleryHashes(): Promise<GalleryHashes> {
   return parseGalleryHashes(data);
 }
 
-export async function saveGalleryHashes(store: GalleryHashes): Promise<void> {
-  await put(GALLERY_HASHES_PATH, JSON.stringify(store, null, 2), {
-    access: "public",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-    contentType: "application/json",
-  });
+async function mutateHashes(
+  mutator: (store: GalleryHashes) => GalleryHashes,
+): Promise<GalleryHashes> {
+  return mutateBlobJson(
+    GALLERY_HASHES_PATH,
+    emptyGalleryHashes(),
+    parseGalleryHashes,
+    (current) => {
+      const next = mutator(current);
+      next.updatedAt = Date.now();
+      return next;
+    },
+  );
 }
 
 export async function listKnownContentHashes(): Promise<string[]> {
-  const store = await getGalleryHashes();
-  return allKnownHashes(store);
+  const [store, layout] = await Promise.all([
+    getGalleryHashes(),
+    getGalleryLayout({ fresh: true }),
+  ]);
+  return liveContentHashes(store, allLayoutPathnames(layout));
 }
 
 export async function findContentDuplicate(
   originalHash: string | null,
-  blobHash: string | null
+  blobHash: string | null,
 ): Promise<HashEntry | null> {
-  const store = await getGalleryHashes();
-  return findDuplicateEntry(store, originalHash, blobHash);
+  const [store, layout] = await Promise.all([
+    getGalleryHashes(),
+    getGalleryLayout({ fresh: true }),
+  ]);
+  return findLiveDuplicate(
+    store,
+    originalHash,
+    blobHash,
+    allLayoutPathnames(layout),
+  );
 }
 
 export async function registerImageHashes(entry: HashEntry): Promise<void> {
-  const store = await getGalleryHashes();
-  await saveGalleryHashes(upsertHashEntry(store, entry));
+  await mutateHashes((store) => upsertHashEntry(store, entry));
 }
 
 export async function unregisterImageHashes(pathname: string): Promise<void> {
-  const store = await getGalleryHashes();
-  await saveGalleryHashes(removeHashEntry(store, pathname));
+  await mutateHashes((store) => removeHashEntry(store, pathname));
 }
