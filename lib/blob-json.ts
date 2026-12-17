@@ -1,4 +1,4 @@
-import { get, put, BlobPreconditionFailedError } from "@vercel/blob";
+import { get, put } from "@vercel/blob";
 import { unstable_cache } from "next/cache";
 import { getBlobPublicUrl } from "@/lib/blob-public-url";
 import { newerByUpdatedAt, updatedAtOf } from "@/lib/blob-version";
@@ -34,13 +34,6 @@ export class StaleBlobWriteError extends Error {
     this.name = "StaleBlobWriteError";
     this.current = current;
   }
-}
-
-function isPreconditionFailed(error: unknown): boolean {
-  return (
-    error instanceof BlobPreconditionFailedError ||
-    (error instanceof Error && error.name === "BlobPreconditionFailedError")
-  );
 }
 
 // Las pruebas sustituyen estos métodos. Producción llama al SDK y a fetch.
@@ -182,18 +175,38 @@ export async function fetchBlobJson(
   }
 }
 
-async function writeBlobJson(
-  pathname: string,
-  data: unknown,
-  etag: string | null,
-): Promise<void> {
+// Escrituras del mismo archivo en esta instancia, una detrás de otra.
+// Dos subidas que se cruzan leen el JSON que acaba de guardar la anterior.
+const pendingWrites = new Map<string, Promise<void>>();
+
+function afterPendingWrite<T>(pathname: string, task: () => Promise<T>): Promise<T> {
+  const previous = pendingWrites.get(pathname) ?? Promise.resolve();
+  const run = previous.then(task);
+  const settled: Promise<void> = run.then(
+    () => undefined,
+    () => undefined,
+  );
+  pendingWrites.set(pathname, settled);
+  void settled.then(() => {
+    if (pendingWrites.get(pathname) === settled) pendingWrites.delete(pathname);
+  });
+  return run;
+}
+
+// get() y fetch() de un blob público leen la CDN. El ETag de esa respuesta
+// no es el del origen: put() lo manda en x-if-match y el API responde
+// "Precondition failed: ETag mismatch" en cada guardado. La CDN puede
+// seguir sirviendo ese mismo etag hasta 60 s (el mínimo de
+// cacheControlMaxAge), así que un reintento con esa condición vuelve a fallar.
+// Un solo fotógrafo escribe: se pisa el archivo con allowOverwrite y esta
+// instancia recuerda lo último que escribió.
+async function writeBlobJson(pathname: string, data: unknown): Promise<void> {
   const result = await blobJsonClient.put(pathname, JSON.stringify(data), {
     access: "public",
     addRandomSuffix: false,
     allowOverwrite: true,
     contentType: "application/json",
     cacheControlMaxAge: JSON_CACHE_SECONDS,
-    ...(etag ? { ifMatch: etag } : {}),
   });
 
   memory.set(pathname, {
@@ -203,35 +216,19 @@ async function writeBlobJson(
   });
 }
 
-// Lee, modifica y guarda. Si otra escritura ganó la carrera, reintenta con
-// la versión nueva en vez de pisarla. `parse` tiene que devolver una copia.
+// Lee, modifica y guarda. `parse` tiene que devolver una copia: la lectura
+// puede ser la copia en memoria y no debe mutarse al armar el siguiente JSON.
 export async function mutateBlobJson<T>(
   pathname: string,
   fallback: T,
   parse: (data: unknown) => T,
   mutate: (current: T) => T,
 ): Promise<T> {
-  let lastError: unknown;
-
-  for (let attempt = 0; attempt < 4; attempt += 1) {
-    const { data, etag } = await readMerged(pathname);
+  return afterPendingWrite(pathname, async () => {
+    const { data } = await readMerged(pathname);
     const current = parse(data == null ? fallback : data);
     const next = mutate(current);
-
-    try {
-      await writeBlobJson(pathname, next, data == null ? null : etag);
-      return next;
-    } catch (error) {
-      if (error instanceof StaleBlobWriteError) throw error;
-      if (isPreconditionFailed(error)) {
-        lastError = error;
-        continue;
-      }
-      throw error;
-    }
-  }
-
-  throw lastError instanceof Error
-    ? lastError
-    : new Error(`No se pudo guardar ${pathname}`);
+    await writeBlobJson(pathname, next);
+    return next;
+  });
 }
