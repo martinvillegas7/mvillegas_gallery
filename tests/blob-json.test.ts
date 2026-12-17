@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, it, mock } from "node:test";
-import { BlobPreconditionFailedError, type GetBlobResult } from "@vercel/blob";
+import { type GetBlobResult } from "@vercel/blob";
 import {
   blobJsonClient,
   fetchBlobJson,
@@ -64,6 +64,24 @@ function jsonResponse(data: unknown, status = 200, etag = '"public-etag"'): Resp
     status,
     statusText: status === 400 ? "Bad Request" : status === 404 ? "Not Found" : "OK",
     headers,
+  });
+}
+
+function waitFor(predicate: () => boolean): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const start = Date.now();
+    const tick = () => {
+      if (predicate()) {
+        resolve();
+        return;
+      }
+      if (Date.now() - start > 1000) {
+        reject(new Error("tiempo de espera agotado"));
+        return;
+      }
+      setTimeout(tick, 5);
+    };
+    tick();
   });
 }
 
@@ -152,10 +170,15 @@ describe("lectura de blobs públicos", { concurrency: false }, () => {
   it("el SDK solo añade el bypass de caché en blobs privados", () => {
     assert.match(SDK_GET, /useCache === false && access === "private"/);
     assert.match(SDK_GET, /Failed to fetch blob:/);
+    // get() copia el ETag HTTP de la CDN. put({ ifMatch }) lo envía como
+    // x-if-match y el origen lo rechaza: no es el etag de head()/put().
+    assert.match(SDK_GET, /etag: response\.headers\.get\("etag"\)/);
+    assert.match(SDK_GET, /headers\["x-if-match"\] = options\.ifMatch/);
     assert.doesNotMatch(SOURCE, /searchParams\.set\(\s*["']cache["']/);
     assert.doesNotMatch(SOURCE, /useCache\s*:/);
     assert.doesNotMatch(SOURCE, /cache=0/);
     assert.doesNotMatch(SOURCE, /\blist\s*\(/);
+    assert.doesNotMatch(SOURCE, /ifMatch/);
   });
 
   it("si get responde 400, la galería sale de la URL pública", async () => {
@@ -237,7 +260,7 @@ describe("lectura de blobs públicos", { concurrency: false }, () => {
     assert.match(String(errors[0]?.[0]), /gallery-layout\.json/);
   });
 
-  it("guarda con ifMatch del etag público cuando el SDK respondió 400", async () => {
+  it("guarda sin ifMatch aunque la CDN devuelva un etag", async () => {
     handlers.fetch = async (url) => {
       fetches.push(url);
       return jsonResponse({ updatedAt: 3, name: "remote" }, 200, '"etag-publico"');
@@ -257,37 +280,89 @@ describe("lectura de blobs públicos", { concurrency: false }, () => {
     assert.equal(puts[0]?.options.addRandomSuffix, false);
     assert.equal(puts[0]?.options.cacheControlMaxAge, 60);
     assert.equal(puts[0]?.options.contentType, "application/json");
-    assert.equal(puts[0]?.options.ifMatch, '"etag-publico"');
+    assert.equal(puts[0]?.options.ifMatch, undefined);
+    assert.equal("ifMatch" in (puts[0]?.options ?? {}), false);
     assert.equal(errors.length, 0);
   });
 
-  it("reintenta el guardado cuando el etag ya no coincide", async () => {
+  it("varias subidas seguidas conservan todas las fotos aunque la CDN siga vieja", async () => {
+    const remote = { updatedAt: 1, order: ["eventos/a.jpg"] };
+    handlers.get = async () => jsonBlob(remote, '"etag-cdn-viejo"');
+
+    const parse = (data: unknown) => {
+      const record = data as { updatedAt: number; order: string[] };
+      return { updatedAt: record.updatedAt, order: [...record.order] };
+    };
+    const append = (pathname: string, updatedAt: number) => {
+      return (current: { updatedAt: number; order: string[] }) => ({
+        updatedAt,
+        order: [...current.order, pathname],
+      });
+    };
+
+    await mutateBlobJson("uploads.json", { updatedAt: 0, order: [] }, parse, append("eventos/b.jpg", 10));
+    await mutateBlobJson("uploads.json", { updatedAt: 0, order: [] }, parse, append("eventos/c.jpg", 20));
+    await mutateBlobJson("uploads.json", { updatedAt: 0, order: [] }, parse, append("eventos/d.jpg", 30));
+    await mutateBlobJson("uploads.json", { updatedAt: 0, order: [] }, parse, append("eventos/e.jpg", 40));
+
+    assert.equal(puts.length, 4);
+    for (const entry of puts) assert.equal(entry.options.ifMatch, undefined);
+    assert.deepEqual(JSON.parse(puts[3]?.body ?? "{}").order, [
+      "eventos/a.jpg",
+      "eventos/b.jpg",
+      "eventos/c.jpg",
+      "eventos/d.jpg",
+      "eventos/e.jpg",
+    ]);
+  });
+
+  it("dos escrituras a la vez en la misma instancia no se pisan", async () => {
     let reads = 0;
+    let releaseFirst: () => void = () => {};
     handlers.get = async () => {
       reads += 1;
-      return jsonBlob({ updatedAt: reads, value: reads }, `"etag-${reads}"`);
+      return jsonBlob({ updatedAt: 1, order: ["eventos/a.jpg"] }, '"etag-cdn-viejo"');
     };
-    let attempts = 0;
     handlers.put = async (pathname, body, options) => {
-      attempts += 1;
       puts.push({ pathname, body: String(body), options });
-      if (attempts === 1) throw new BlobPreconditionFailedError();
-      return putResult(pathname, '"etag-2"');
+      if (puts.length === 1) {
+        await new Promise<void>((resolve) => {
+          releaseFirst = resolve;
+        });
+      }
+      return putResult(pathname, `"written-${puts.length}"`);
     };
 
-    const saved = await mutateBlobJson(
-      "retry.json",
-      { updatedAt: 0, value: 0 },
-      (data) => ({ ...(data as { updatedAt: number; value: number }) }),
-      (current) => ({ ...current, value: current.value + 10 }),
-    );
+    const parse = (data: unknown) => {
+      const record = data as { updatedAt: number; order: string[] };
+      return { updatedAt: record.updatedAt, order: [...record.order] };
+    };
 
-    assert.equal(saved.updatedAt, 2);
-    assert.equal(saved.value, 12);
-    assert.deepEqual(
-      puts.map((entry) => entry.options.ifMatch),
-      ['"etag-1"', '"etag-2"'],
+    const first = mutateBlobJson(
+      "parallel-uploads.json",
+      { updatedAt: 0, order: [] },
+      parse,
+      (current) => ({ updatedAt: 10, order: [...current.order, "eventos/b.jpg"] }),
     );
+    await waitFor(() => puts.length === 1);
+    const second = mutateBlobJson(
+      "parallel-uploads.json",
+      { updatedAt: 0, order: [] },
+      parse,
+      (current) => ({ updatedAt: 20, order: [...current.order, "eventos/c.jpg"] }),
+    );
+    try {
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(reads, 1);
+      assert.equal(puts.length, 1);
+    } finally {
+      releaseFirst();
+    }
+    const [savedFirst, savedSecond] = await Promise.all([first, second]);
+    assert.deepEqual(savedFirst.order, ["eventos/a.jpg", "eventos/b.jpg"]);
+    assert.deepEqual(savedSecond.order, ["eventos/a.jpg", "eventos/b.jpg", "eventos/c.jpg"]);
+    assert.equal(reads, 2);
+    assert.equal(puts[1]?.options.ifMatch, undefined);
   });
 
   it("no reintenta un guardado marcado como viejo", async () => {
