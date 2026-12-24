@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { getPublishedPosts } from "@/lib/blog";
+import { BLOG_INDEX_PATH } from "@/lib/blog-types";
 import { absoluteUrl, LOCALES, ROUTES, type PageKey } from "@/lib/i18n";
 
 const PRIORITY: Record<PageKey, number> = {
@@ -11,8 +13,10 @@ const PRIORITY: Record<PageKey, number> = {
   contacto: 0.6,
 };
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  return (Object.keys(ROUTES) as PageKey[]).flatMap((page) =>
+export const revalidate = 300;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const pages = (Object.keys(ROUTES) as PageKey[]).flatMap((page) =>
     LOCALES.map((locale) => ({
       url: absoluteUrl(ROUTES[page][locale]),
       changeFrequency: "monthly" as const,
@@ -27,4 +31,19 @@ export default function sitemap(): MetadataRoute.Sitemap {
       },
     })),
   );
+
+  const posts = await getPublishedPosts();
+  const blogIndex = {
+    url: absoluteUrl(BLOG_INDEX_PATH),
+    changeFrequency: "weekly" as const,
+    priority: 0.7,
+  };
+  const articles = posts.map((post) => ({
+    url: absoluteUrl(`${BLOG_INDEX_PATH}/${post.slug}`),
+    lastModified: new Date(post.updatedAt),
+    changeFrequency: "monthly" as const,
+    priority: 0.6,
+  }));
+
+  return [...pages, blogIndex, ...articles];
 }

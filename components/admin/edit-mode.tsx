@@ -12,7 +12,7 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { usePathname, useRouter } from "next/navigation";
-import { Check, Images, LogOut, Pencil, RotateCcw, Settings, X } from "lucide-react";
+import { Check, Images, LogOut, NotebookPen, Pencil, RotateCcw, Settings, X } from "lucide-react";
 import {
   adminFetch,
   checkAdminSession,
@@ -758,6 +758,9 @@ function AdminBar() {
         <button type="button" onClick={() => setPanel("settings")} className="p-2 rounded-full hover:bg-white/10 cursor-pointer" title="Contacto y redes" aria-label="Contacto y redes">
           <Settings size={17} />
         </button>
+        <a href="/admin?tab=blog" className="p-2 rounded-full hover:bg-white/10 cursor-pointer" title="Blog" aria-label="Blog">
+          <NotebookPen size={17} />
+        </a>
         <button
           type="button"
           onClick={logout}

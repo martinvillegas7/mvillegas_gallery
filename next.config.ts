@@ -34,11 +34,19 @@ const nextConfig: NextConfig = {
           { key: "Cache-Control", value: "no-store" },
         ],
       },
+      {
+        source: "/admin/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "no-store" },
+        ],
+      },
       { source: "/api/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex" }] },
       {
         source: "/llms.txt",
         headers: [
-          { key: "Cache-Control", value: "public, max-age=3600, stale-while-revalidate=86400" },
+          { key: "Cache-Control", value: "public, max-age=300, stale-while-revalidate=86400" },
           { key: "X-Robots-Tag", value: "index, follow" },
         ],
       },
