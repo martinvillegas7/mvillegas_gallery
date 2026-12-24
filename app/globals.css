@@ -55,6 +55,21 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 200;
+  border-radius: 999px;
+  background: #141414;
+  color: #f3efe8;
+  padding: 0.6rem 1rem;
+  font-size: 0.875rem;
+}
+.skip-link:focus {
+  top: 1rem;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

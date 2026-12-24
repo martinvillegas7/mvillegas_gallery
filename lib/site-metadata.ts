@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { getDictionary, LOCALES, path, SITE_URL, type Locale, type PageKey } from "@/lib/i18n";
+import { absoluteUrl, getDictionary, LOCALES, path, SITE_URL, type Locale, type PageKey } from "@/lib/i18n";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -7,14 +7,26 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
+const OG_IMAGE = { url: "/og.jpg", width: 1200, height: 630 };
+
 // Metadatos comunes del sitio en cada idioma (imagen al compartir, etc.).
 export function rootMetadata(locale: Locale): Metadata {
   const t = getDictionary(locale).meta;
-  const image = { url: "/og.jpg", width: 1200, height: 630, alt: t.ogAlt };
+  const image = { ...OG_IMAGE, alt: t.ogAlt };
   return {
     metadataBase: new URL(SITE_URL),
     title: t.homeTitle,
     description: t.homeDescription,
+    applicationName: t.siteName,
+    authors: [{ name: "Martín Villegas Aristizábal", url: SITE_URL }],
+    creator: "Martín Villegas Aristizábal",
+    publisher: t.siteName,
+    category: "photography",
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 },
+    },
     openGraph: {
       title: t.shareTitle,
       description: t.shareDescription,
@@ -42,21 +54,30 @@ export function pageMetadata(
 ): Metadata {
   const t = getDictionary(locale).meta;
   const url = path(locale, page);
+  const pageTitle = title ?? t.homeTitle;
+  const pageDescription = description ?? t.homeDescription;
+  const image = { ...OG_IMAGE, alt: t.ogAlt };
   return {
-    ...(title ? { title } : {}),
-    ...(description ? { description } : {}),
+    title: pageTitle,
+    description: pageDescription,
     alternates: {
       canonical: url,
       languages: { es: path("es", page), en: path("en", page), fr: path("fr", page), "x-default": path("es", page) },
     },
     openGraph: {
-      title: title ?? t.shareTitle,
-      description: description ?? t.shareDescription,
-      url,
+      title: pageTitle,
+      description: pageDescription,
+      url: absoluteUrl(url),
       siteName: t.siteName,
       locale: t.ogLocale,
       type: "website",
-      images: [{ url: "/og.jpg", width: 1200, height: 630, alt: t.ogAlt }],
+      images: [image],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: pageTitle,
+      description: pageDescription,
+      images: [image.url],
     },
   };
 }

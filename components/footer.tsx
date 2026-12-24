@@ -18,9 +18,10 @@ type FooterProps = {
   // En /contacto el formulario es el contenido principal de la página.
   contactAsPage?: boolean;
   locale: Locale;
+  includeContact?: boolean;
 };
 
-export default async function Footer({ contactAsPage = false, locale }: FooterProps) {
+export default async function Footer({ contactAsPage = false, locale, includeContact = true }: FooterProps) {
   const t = getDictionary(locale);
   const content = await getSiteContent();
   const instagram = content.contact.instagram.replace(/^@/, "");
@@ -57,7 +58,7 @@ export default async function Footer({ contactAsPage = false, locale }: FooterPr
 
   return (
     <>
-      <ContactSection asPage={contactAsPage} locale={locale} />
+      {includeContact ? <ContactSection asPage={contactAsPage} locale={locale} /> : null}
       <footer className="w-full px-4 sm:px-6 lg:px-14 pt-20 md:pt-28 pb-28">
         <div className="max-w-[1440px] mx-auto">
           <div className="grid grid-cols-1 md:grid-cols-[1.4fr_1fr_1.2fr] gap-12 md:gap-10 pb-12 border-b border-border">
@@ -69,6 +70,7 @@ export default async function Footer({ contactAsPage = false, locale }: FooterPr
                   width={400}
                   height={347}
                   loading="lazy"
+                  decoding="async"
                   className="h-20 w-auto"
                 />
                 <span className="font-serif text-3xl leading-none">

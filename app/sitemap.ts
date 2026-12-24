@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { LOCALES, ROUTES, SITE_URL, type PageKey } from "@/lib/i18n";
+import { absoluteUrl, LOCALES, ROUTES, type PageKey } from "@/lib/i18n";
 
 const PRIORITY: Record<PageKey, number> = {
   home: 1,
@@ -14,15 +14,15 @@ const PRIORITY: Record<PageKey, number> = {
 export default function sitemap(): MetadataRoute.Sitemap {
   return (Object.keys(ROUTES) as PageKey[]).flatMap((page) =>
     LOCALES.map((locale) => ({
-      url: `${SITE_URL}${ROUTES[page][locale] === "/" ? "" : ROUTES[page][locale]}`,
-      lastModified: new Date(),
+      url: absoluteUrl(ROUTES[page][locale]),
       changeFrequency: "monthly" as const,
-      priority: locale === "es" ? PRIORITY[page] : PRIORITY[page] - 0.1,
+      priority: locale === "es" ? PRIORITY[page] : Number((PRIORITY[page] - 0.1).toFixed(1)),
       alternates: {
         languages: {
-          es: `${SITE_URL}${ROUTES[page].es === "/" ? "" : ROUTES[page].es}`,
-          en: `${SITE_URL}${ROUTES[page].en}`,
-          fr: `${SITE_URL}${ROUTES[page].fr}`,
+          es: absoluteUrl(ROUTES[page].es),
+          en: absoluteUrl(ROUTES[page].en),
+          fr: absoluteUrl(ROUTES[page].fr),
+          "x-default": absoluteUrl(ROUTES[page].es),
         },
       },
     })),

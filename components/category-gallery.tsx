@@ -174,7 +174,9 @@ const CategoryGallery = ({
                     sizes="(min-width: 1024px) 33vw, 50vw"
                     alt={photoAlt(photo, locale, getDictionary(locale).portfolio.photo(title.value, index + 1))}
                     className="w-full h-auto block rounded-2xl transition-opacity duration-500 group-hover:opacity-90"
-                    loading="lazy"
+                    loading={index < 3 ? "eager" : "lazy"}
+                    fetchPriority={index === 0 ? "high" : undefined}
+                    decoding={index === 0 ? "sync" : "async"}
                   />
                 </button>
               )}

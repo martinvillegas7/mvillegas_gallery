@@ -7,6 +7,9 @@ import PortfolioTabs, { PortfolioTabsFromUrl, type PortfolioTab } from "@/compon
 import Testimonials from "@/components/testimonials";
 import About from "@/components/about";
 import Footer from "@/components/footer";
+import ContactSection from "@/components/contact-section";
+import JsonLd from "@/components/json-ld";
+import { homeJsonLd } from "@/lib/json-ld";
 import { listAllCategoryImages } from "@/lib/images";
 import { withSizes } from "@/lib/image-size";
 import { getSiteContent, textProps } from "@/lib/site-content";
@@ -162,8 +165,10 @@ export default async function HomePage({ locale }: { locale: Locale }) {
   const portfolioTitle = tx("portfolio.title", `${t.portfolio.titleStart} *${t.portfolio.titleEm}*`);
 
   return (
-    <main className="w-full overflow-hidden">
+    <>
+      <JsonLd data={homeJsonLd(locale, content)} />
       <Header />
+      <main id="contenido" className="w-full overflow-hidden">
       <Hero
         photos={heroPhotos}
         fallbacks={heroFallbacks}
@@ -190,7 +195,9 @@ export default async function HomePage({ locale }: { locale: Locale }) {
         text={tx("about.text", { es: content.about.text, en: ABOUT_TEXT_EN, fr: ABOUT_TEXT_FR }[locale])}
         instagram={content.contact.instagram}
       />
-      <Footer locale={locale} />
-    </main>
+      <ContactSection locale={locale} />
+      </main>
+      <Footer locale={locale} includeContact={false} />
+    </>
   );
 }

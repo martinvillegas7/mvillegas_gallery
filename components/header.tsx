@@ -137,7 +137,7 @@ const Header = () => {
         <div className="flex justify-between items-center h-20">
           <BrandLogo />
 
-          <nav className="hidden lg:flex items-center gap-8">
+          <nav className="hidden lg:flex items-center gap-8" aria-label={t.main}>
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -169,7 +169,7 @@ const Header = () => {
         </div>
 
         {mobileMenuOpen && (
-          <nav className="lg:hidden pb-6 space-y-1">
+          <nav className="lg:hidden pb-6 space-y-1" aria-label={t.main}>
             {navItems.map((item) => (
               <Link
                 key={item.href}

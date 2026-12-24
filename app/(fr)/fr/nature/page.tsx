@@ -5,7 +5,7 @@ import { getDictionary } from "@/lib/i18n";
 export const revalidate = 300;
 
 const t = getDictionary("fr");
-export const metadata = pageMetadata("fr", "naturaleza", `${t.gallery.titles.naturaleza} · Martín Villegas`, t.gallery.descriptions.naturaleza);
+export const metadata = pageMetadata("fr", "naturaleza", t.gallery.metaTitles.naturaleza, t.gallery.metaDescriptions.naturaleza);
 
 export default function Page() {
   return <CategoryPage locale="fr" category="naturaleza" />;

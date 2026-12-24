@@ -38,7 +38,9 @@ async function sizeOf(url: string) {
     try {
       const response = await fetch(url, {
         headers: { Range: `bytes=0-${end}` },
-        cache: "no-store",
+        // Las fotos del Blob no cambian de URL: se puede cachear el tamaño
+        // y dejar que el inicio y las galerías se regeneren cada 5 minutos.
+        next: { revalidate: 2592000 },
         signal: AbortSignal.timeout(8000),
       });
       if (!response.ok) break;
