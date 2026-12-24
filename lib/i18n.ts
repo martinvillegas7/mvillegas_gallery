@@ -45,6 +45,8 @@ export function translatePath(pathname: string, to: Locale): string {
   for (const page of Object.keys(ROUTES) as PageKey[]) {
     if (ROUTES[page][from] === pathname) return ROUTES[page][to];
   }
+  // El blog se publica en español; al cambiar de idioma se queda en /blog.
+  if (pathname === "/blog" || pathname.startsWith("/blog/")) return pathname;
   return ROUTES.home[to];
 }
 
@@ -54,7 +56,7 @@ export function homeSection(locale: Locale, id: string) {
 }
 
 const es = {
-  nav: { services: "Servicios", portfolio: "Portafolio", prints: "Impresiones", about: "Sobre mí", contact: "Contacto", openMenu: "Abrir menú", closeMenu: "Cerrar menú", language: "Idioma", main: "Principal" },
+  nav: { services: "Servicios", portfolio: "Portafolio", prints: "Impresiones", blog: "Blog", about: "Sobre mí", contact: "Contacto", openMenu: "Abrir menú", closeMenu: "Cerrar menú", language: "Idioma", main: "Principal" },
   skipToContent: "Saltar al contenido",
   categories: { naturaleza: "Naturaleza", retratos: "Retratos", eventos: "Eventos", viajes: "Viajes" } as Record<GalleryCategory, string>,
   logoAlt: "Martín Villegas, fotógrafo",
@@ -178,7 +180,7 @@ const es = {
 export type Dictionary = typeof es;
 
 const en: Dictionary = {
-  nav: { services: "Services", portfolio: "Portfolio", prints: "Prints", about: "About", contact: "Contact", openMenu: "Open menu", closeMenu: "Close menu", language: "Language", main: "Main" },
+  nav: { services: "Services", portfolio: "Portfolio", prints: "Prints", blog: "Blog", about: "About", contact: "Contact", openMenu: "Open menu", closeMenu: "Close menu", language: "Language", main: "Main" },
   skipToContent: "Skip to content",
   categories: { naturaleza: "Nature", retratos: "Portraits", eventos: "Events", viajes: "Travel" },
   logoAlt: "Martín Villegas, photographer",
@@ -300,7 +302,7 @@ const en: Dictionary = {
 };
 
 const fr: Dictionary = {
-  nav: { services: "Services", portfolio: "Portfolio", prints: "Tirages", about: "À propos", contact: "Contact", openMenu: "Ouvrir le menu", closeMenu: "Fermer le menu", language: "Langue", main: "Principal" },
+  nav: { services: "Services", portfolio: "Portfolio", prints: "Tirages", blog: "Blog", about: "À propos", contact: "Contact", openMenu: "Ouvrir le menu", closeMenu: "Fermer le menu", language: "Langue", main: "Principal" },
   skipToContent: "Aller au contenu",
   categories: { naturaleza: "Nature", retratos: "Portraits", eventos: "Événements", viajes: "Voyages" },
   logoAlt: "Martín Villegas, photographe",

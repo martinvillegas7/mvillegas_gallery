@@ -128,6 +128,7 @@ const Header = () => {
     { label: t.services, href: homeSection(locale, "servicios") },
     { label: t.portfolio, href: homeSection(locale, "portafolio") },
     { label: t.prints, href: path(locale, "impresiones") },
+    { label: t.blog, href: "/blog" },
     { label: t.about, href: homeSection(locale, "about") },
   ];
 
@@ -143,7 +144,9 @@ const Header = () => {
                 key={item.href}
                 href={item.href}
                 className={`text-[13px] uppercase tracking-[0.14em] transition-colors ${
-                  pathname === item.href ? "text-foreground" : "text-foreground/75 hover:text-foreground"
+                  pathname === item.href || (item.href === "/blog" && pathname.startsWith("/blog"))
+                    ? "text-foreground"
+                    : "text-foreground/75 hover:text-foreground"
                 }`}
               >
                 {item.label}
