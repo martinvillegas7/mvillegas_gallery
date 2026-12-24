@@ -5,7 +5,7 @@ import { getDictionary } from "@/lib/i18n";
 export const revalidate = 300;
 
 const t = getDictionary("es");
-export const metadata = pageMetadata("es", "retratos", `${t.gallery.titles.retratos} · Martín Villegas`, t.gallery.descriptions.retratos);
+export const metadata = pageMetadata("es", "retratos", t.gallery.metaTitles.retratos, t.gallery.metaDescriptions.retratos);
 
 export default function Page() {
   return <CategoryPage locale="es" category="retratos" />;

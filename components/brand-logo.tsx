@@ -13,6 +13,8 @@ export default function BrandLogo() {
         alt={getDictionary(locale).logoAlt}
         width={400}
         height={347}
+        decoding="async"
+        fetchPriority="low"
         className="h-11 md:h-12 w-auto"
       />
       <span className="font-serif text-xl md:text-2xl">Martín Villegas</span>

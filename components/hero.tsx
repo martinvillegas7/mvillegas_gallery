@@ -48,14 +48,14 @@ const Hero = ({ photos, fallbacks, locale, eyebrow, title, subtitle }: HeroProps
 
         <div className="grid grid-cols-[2fr_1fr] gap-3 md:gap-4 h-[460px] sm:h-[560px] lg:h-[min(680px,calc(100dvh-9rem))]">
           <EditablePhoto slot="hero-1" current={main?.pathname} fallback={fallbacks[0] ?? null} className="h-full min-h-0" label="Cambiar la foto grande de la portada">
-            <Photo photo={main} alt="Foto de portada" locale={locale} sizes="(min-width: 1024px) 38vw, 66vw" className="h-full" priority />
+            <Photo photo={main} alt={getDictionary(locale).hero.title} locale={locale} sizes="(min-width: 1024px) 38vw, 66vw" className="h-full" priority />
           </EditablePhoto>
           <div className="grid grid-rows-2 gap-3 md:gap-4 min-h-0">
             <EditablePhoto slot="hero-2" current={second?.pathname} fallback={fallbacks[1] ?? null} className="h-full min-h-0" label="Cambiar foto de la portada">
-              <Photo photo={second} alt="Foto de portada" locale={locale} sizes="(min-width: 1024px) 19vw, 33vw" className="h-full" priority />
+              <Photo photo={second} alt={getDictionary(locale).hero.title} locale={locale} sizes="(min-width: 1024px) 19vw, 33vw" className="h-full" eager />
             </EditablePhoto>
             <EditablePhoto slot="hero-3" current={third?.pathname} fallback={fallbacks[2] ?? null} className="h-full min-h-0" label="Cambiar foto de la portada">
-              <Photo photo={third} alt="Foto de portada" locale={locale} sizes="(min-width: 1024px) 19vw, 33vw" className="h-full" priority />
+              <Photo photo={third} alt={getDictionary(locale).hero.title} locale={locale} sizes="(min-width: 1024px) 19vw, 33vw" className="h-full" eager />
             </EditablePhoto>
           </div>
         </div>

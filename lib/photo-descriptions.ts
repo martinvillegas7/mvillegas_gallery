@@ -69,6 +69,10 @@ const DESCRIPTIONS: Record<string, [es: string, en: string, fr: string]> = {
   "eventos/dsc6934": ["Invitada con blazer blanco en Paris Fashion Week", "Guest in a white blazer at Paris Fashion Week", "Invitée en blazer blanc à la Fashion Week de Paris"],
   "eventos/dsc6965": ["Invitada con gafas de sol en Paris Fashion Week", "Guest in sunglasses at Paris Fashion Week", "Invitée en lunettes de soleil à la Fashion Week de Paris"],
   "eventos/dsc7217": ["Invitada con abrigo de piel de serpiente en París", "Guest in a snakeskin coat in Paris", "Invitée en manteau python à Paris"],
+  "eventos/1-perro-sombrero-sin-recorte": ["Perro con sombrero de paja", "Dog wearing a straw hat", "Chien coiffé d'un chapeau de paille"],
+  "eventos/2-perro-corona": ["Perro con corona dorada", "Dog wearing a gold crown", "Chien portant une couronne dorée"],
+  "eventos/3-perro-boina": ["Perro con boina", "Dog wearing a beret", "Chien coiffé d'un béret"],
+  "eventos/4-perro-unicornio": ["Perro disfrazado de unicornio", "Dog dressed as a unicorn", "Chien déguisé en licorne"],
   // Viajes y arquitectura
   "viajes/dsc0496": ["Galería de estatuas en un palacio", "Statue gallery in a palace", "Galerie de statues dans un palais"],
   "viajes/dsc0530": ["Fachada del Palacio de Versalles", "Façade of the Palace of Versailles", "Façade du château de Versailles"],

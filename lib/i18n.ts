@@ -5,6 +5,17 @@ export type Locale = (typeof LOCALES)[number];
 
 export const SITE_URL = "https://mvillegas-gallery.vercel.app";
 
+export const HTML_LANG: Record<Locale, string> = {
+  es: "es-CO",
+  en: "en",
+  fr: "fr",
+};
+
+export function absoluteUrl(pathname: string) {
+  if (!pathname || pathname === "/") return SITE_URL;
+  return `${SITE_URL}${pathname.startsWith("/") ? pathname : `/${pathname}`}`;
+}
+
 // Rutas de cada página en cada idioma. El español no lleva prefijo.
 export const ROUTES = {
   home: { es: "/", en: "/en", fr: "/fr" },
@@ -43,12 +54,13 @@ export function homeSection(locale: Locale, id: string) {
 }
 
 const es = {
-  nav: { services: "Servicios", portfolio: "Portafolio", prints: "Impresiones", about: "Sobre mí", contact: "Contacto", openMenu: "Abrir menú", closeMenu: "Cerrar menú", language: "Idioma" },
+  nav: { services: "Servicios", portfolio: "Portafolio", prints: "Impresiones", about: "Sobre mí", contact: "Contacto", openMenu: "Abrir menú", closeMenu: "Cerrar menú", language: "Idioma", main: "Principal" },
+  skipToContent: "Saltar al contenido",
   categories: { naturaleza: "Naturaleza", retratos: "Retratos", eventos: "Eventos", viajes: "Viajes" } as Record<GalleryCategory, string>,
   logoAlt: "Martín Villegas, fotógrafo",
   meta: {
-    homeTitle: "Martín Villegas · Fotógrafo de eventos, retratos y mascotas en Medellín",
-    homeDescription: "Fotógrafo en Medellín: eventos sociales y corporativos, retratos personales y de marca, sesiones con mascotas, naturaleza y viajes.",
+    homeTitle: "Martín Villegas · Fotógrafo en Medellín | Naturaleza, retratos y eventos",
+    homeDescription: "Fotógrafo en Medellín, Colombia: naturaleza y fauna, retratos, eventos, mascotas, viajes e impresiones fine art firmadas.",
     shareTitle: "Martín Villegas · Fotógrafo en Medellín",
     shareDescription: "Eventos, retratos, mascotas, naturaleza y viajes. Medellín y París.",
     ogAlt: "Martín Villegas, fotógrafo en Medellín y París",
@@ -121,6 +133,18 @@ const es = {
       eventos: "Celebraciones, desfiles y encuentros. Fotografío lo que pasa sin interrumpirlo.",
       viajes: "Ciudades, castillos y calles que encontré viajando.",
     } as Record<GalleryCategory, string>,
+    metaTitles: {
+      naturaleza: "Fotografía de naturaleza y fauna · Martín Villegas",
+      retratos: "Retratos fotográficos en Medellín · Martín Villegas",
+      eventos: "Fotógrafo de eventos en Medellín · Martín Villegas",
+      viajes: "Viajes y arquitectura · Martín Villegas",
+    } as Record<GalleryCategory, string>,
+    metaDescriptions: {
+      naturaleza: "Galería de fauna, aves y vida silvestre de Martín Villegas, fotógrafo en Medellín. Naturaleza para proyectos, clientes e impresiones firmadas.",
+      retratos: "Retratos personales, de marca y de viaje. Fotógrafo en Medellín: miradas honestas para personas, artistas y profesionales.",
+      eventos: "Cobertura de eventos sociales, corporativos y de moda. Martín Villegas, fotógrafo en Medellín y París.",
+      viajes: "Ciudades, palacios y paisajes de viaje. Fotografía de arquitectura y destinos por Martín Villegas, con base en Medellín.",
+    } as Record<GalleryCategory, string>,
     all: "Todos",
     filter: "Filtrar fotografías",
     loading: "Cargando imágenes...",
@@ -133,7 +157,7 @@ const es = {
     tags: {} as Record<string, string>,
   },
   prints: {
-    metaTitle: "Impresiones · Martín Villegas",
+    metaTitle: "Impresiones fine art firmadas · Martín Villegas",
     metaDescription: "Impresiones firmadas de fotos de naturaleza y viajes de Martín Villegas. Envíos en Colombia y Europa.",
     eyebrow: "Impresiones",
     title: "Lleva una foto a tu pared.",
@@ -148,18 +172,19 @@ const es = {
     photoAlt: "Foto de naturaleza disponible como impresión",
     whatsappMessage: "Hola Martín, me interesa una impresión de una de tus fotos.",
   },
-  contactPage: { metaTitle: "Contacto · Martín Villegas", metaDescription: "Escríbeme por WhatsApp o déjame un mensaje para cuadrar tu sesión de fotos en Medellín." },
+  contactPage: { metaTitle: "Contacto · Fotógrafo en Medellín · Martín Villegas", metaDescription: "Escríbeme por WhatsApp o déjame un mensaje para cuadrar tu sesión de fotos en Medellín." },
 };
 
 export type Dictionary = typeof es;
 
 const en: Dictionary = {
-  nav: { services: "Services", portfolio: "Portfolio", prints: "Prints", about: "About", contact: "Contact", openMenu: "Open menu", closeMenu: "Close menu", language: "Language" },
+  nav: { services: "Services", portfolio: "Portfolio", prints: "Prints", about: "About", contact: "Contact", openMenu: "Open menu", closeMenu: "Close menu", language: "Language", main: "Main" },
+  skipToContent: "Skip to content",
   categories: { naturaleza: "Nature", retratos: "Portraits", eventos: "Events", viajes: "Travel" },
   logoAlt: "Martín Villegas, photographer",
   meta: {
-    homeTitle: "Martín Villegas · Event, portrait and pet photographer in Medellín",
-    homeDescription: "Photographer based in Medellín, Colombia: social and corporate events, personal and brand portraits, pet sessions, wildlife and travel.",
+    homeTitle: "Martín Villegas · Photographer in Medellín | Wildlife, portraits and events",
+    homeDescription: "Photographer based in Medellín, Colombia: wildlife and nature, portraits, events, pets, travel and signed fine art prints.",
     shareTitle: "Martín Villegas · Photographer in Medellín",
     shareDescription: "Events, portraits, pets, wildlife and travel. Medellín and Paris.",
     ogAlt: "Martín Villegas, photographer in Medellín and Paris",
@@ -232,6 +257,18 @@ const en: Dictionary = {
       eventos: "Celebrations, parades and gatherings. I photograph what happens without interrupting it.",
       viajes: "Cities, châteaux and streets I found while traveling.",
     },
+    metaTitles: {
+      naturaleza: "Wildlife and nature photography · Martín Villegas",
+      retratos: "Portrait photography in Medellín · Martín Villegas",
+      eventos: "Event photographer in Medellín · Martín Villegas",
+      viajes: "Travel and architecture · Martín Villegas",
+    },
+    metaDescriptions: {
+      naturaleza: "Wildlife, bird and nature gallery by Martín Villegas, photographer in Medellín. Images for clients, projects and signed prints.",
+      retratos: "Personal, brand and travel portraits. Photographer in Medellín, Colombia: honest looks for people, artists and professionals.",
+      eventos: "Social, corporate and fashion event coverage. Martín Villegas, photographer in Medellín and Paris.",
+      viajes: "Cities, palaces and travel landscapes. Architecture and destination photography by Martín Villegas, based in Medellín.",
+    },
     all: "All",
     filter: "Filter photos",
     loading: "Loading images...",
@@ -244,7 +281,7 @@ const en: Dictionary = {
     tags: { Aves: "Birds", "Mamíferos": "Mammals", Paisajes: "Landscapes", Reptiles: "Reptiles", Insectos: "Insects" },
   },
   prints: {
-    metaTitle: "Prints · Martín Villegas",
+    metaTitle: "Signed fine art prints · Martín Villegas",
     metaDescription: "Signed prints of Martín Villegas's wildlife and travel photography. Shipping within Colombia and Europe.",
     eyebrow: "Prints",
     title: "Bring a photo to your wall.",
@@ -259,16 +296,17 @@ const en: Dictionary = {
     photoAlt: "Nature photo available as a print",
     whatsappMessage: "Hi Martín, I'm interested in a print of one of your photos.",
   },
-  contactPage: { metaTitle: "Contact · Martín Villegas", metaDescription: "Message me on WhatsApp or leave a message to book your photo session in Medellín." },
+  contactPage: { metaTitle: "Contact · Photographer in Medellín · Martín Villegas", metaDescription: "Message me on WhatsApp or leave a message to book your photo session in Medellín." },
 };
 
 const fr: Dictionary = {
-  nav: { services: "Services", portfolio: "Portfolio", prints: "Tirages", about: "À propos", contact: "Contact", openMenu: "Ouvrir le menu", closeMenu: "Fermer le menu", language: "Langue" },
+  nav: { services: "Services", portfolio: "Portfolio", prints: "Tirages", about: "À propos", contact: "Contact", openMenu: "Ouvrir le menu", closeMenu: "Fermer le menu", language: "Langue", main: "Principal" },
+  skipToContent: "Aller au contenu",
   categories: { naturaleza: "Nature", retratos: "Portraits", eventos: "Événements", viajes: "Voyages" },
   logoAlt: "Martín Villegas, photographe",
   meta: {
-    homeTitle: "Martín Villegas · Photographe d'événements, de portraits et d'animaux à Medellín",
-    homeDescription: "Photographe à Medellín, en Colombie : événements privés et d'entreprise, portraits personnels et de marque, séances avec votre animal, nature et voyages.",
+    homeTitle: "Martín Villegas · Photographe à Medellín | Nature, portraits et événements",
+    homeDescription: "Photographe à Medellín, en Colombie : nature et faune, portraits, événements, animaux, voyages et tirages d'art signés.",
     shareTitle: "Martín Villegas · Photographe à Medellín",
     shareDescription: "Événements, portraits, animaux, nature et voyages. Medellín et Paris.",
     ogAlt: "Martín Villegas, photographe à Medellín et à Paris",
@@ -341,6 +379,18 @@ const fr: Dictionary = {
       eventos: "Fêtes, défilés et rencontres. Je photographie ce qui se passe sans l'interrompre.",
       viajes: "Villes, châteaux et rues découverts en voyage.",
     },
+    metaTitles: {
+      naturaleza: "Photographie de nature et de faune · Martín Villegas",
+      retratos: "Portraits photographiques à Medellín · Martín Villegas",
+      eventos: "Photographe d'événements à Medellín · Martín Villegas",
+      viajes: "Voyages et architecture · Martín Villegas",
+    },
+    metaDescriptions: {
+      naturaleza: "Galerie de faune, d'oiseaux et de nature de Martín Villegas, photographe à Medellín. Images pour clients, projets et tirages signés.",
+      retratos: "Portraits personnels, de marque et de voyage. Photographe à Medellín : des regards sincères pour particuliers, artistes et professionnels.",
+      eventos: "Couverture d'événements privés, d'entreprise et de mode. Martín Villegas, photographe à Medellín et à Paris.",
+      viajes: "Villes, palais et paysages de voyage. Photographie d'architecture et de destinations par Martín Villegas, basé à Medellín.",
+    },
     all: "Tout",
     filter: "Filtrer les photos",
     loading: "Chargement des images...",
@@ -353,7 +403,7 @@ const fr: Dictionary = {
     tags: { Aves: "Oiseaux", "Mamíferos": "Mammifères", Paisajes: "Paysages", Reptiles: "Reptiles", Insectos: "Insectes" },
   },
   prints: {
-    metaTitle: "Tirages · Martín Villegas",
+    metaTitle: "Tirages d'art signés · Martín Villegas",
     metaDescription: "Tirages signés des photos de nature et de voyage de Martín Villegas. Livraison en Colombie et en Europe.",
     eyebrow: "Tirages",
     title: "Une photo sur votre mur.",
@@ -368,7 +418,7 @@ const fr: Dictionary = {
     photoAlt: "Photo de nature disponible en tirage",
     whatsappMessage: "Bonjour Martín, je suis intéressé(e) par un tirage d'une de vos photos.",
   },
-  contactPage: { metaTitle: "Contact · Martín Villegas", metaDescription: "Écrivez-moi sur WhatsApp ou laissez-moi un message pour organiser votre séance photo à Medellín." },
+  contactPage: { metaTitle: "Contact · Photographe à Medellín · Martín Villegas", metaDescription: "Écrivez-moi sur WhatsApp ou laissez-moi un message pour organiser votre séance photo à Medellín." },
 };
 
 export const ABOUT_TEXT_EN = `I'm Martín, a photographer with a passion for nature, portraits and travel. I love observing, waiting and capturing life in its own setting: birds in full flight, the stillness of a landscape at dawn, or that fleeting moment when an animal lets its personality show.

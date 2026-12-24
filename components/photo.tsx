@@ -8,11 +8,13 @@ type PhotoProps = {
   sizes: string;
   className?: string;
   priority?: boolean;
+  eager?: boolean;
   locale?: Locale;
 };
 
 // Foto que llena su caja (object-cover) respetando el punto focal de /admin.
-export default function Photo({ photo, alt, sizes, className = "", priority = false, locale = "es" }: PhotoProps) {
+export default function Photo({ photo, alt, sizes, className = "", priority = false, eager = false, locale = "es" }: PhotoProps) {
+  const loadEager = priority || eager;
   return (
     <div className={`relative overflow-hidden rounded-2xl bg-muted ${className}`}>
       {photo && (
@@ -23,8 +25,9 @@ export default function Photo({ photo, alt, sizes, className = "", priority = fa
           alt={photoAlt(photo, locale, alt)}
           className="absolute inset-0 w-full h-full object-cover"
           style={focalPointStyle(photo.focalPoint)}
-          loading={priority ? "eager" : "lazy"}
+          loading={loadEager ? "eager" : "lazy"}
           fetchPriority={priority ? "high" : undefined}
+          decoding={priority ? "sync" : "async"}
         />
       )}
     </div>

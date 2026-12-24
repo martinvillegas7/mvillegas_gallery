@@ -1,5 +1,4 @@
-import Header from "@/components/header";
-import Footer from "@/components/footer";
+import ContactPage from "@/views/contact-page";
 import { pageMetadata } from "@/lib/site-metadata";
 import { getDictionary } from "@/lib/i18n";
 
@@ -9,10 +8,5 @@ const t = getDictionary("en").contactPage;
 export const metadata = pageMetadata("en", "contacto", t.metaTitle, t.metaDescription);
 
 export default function Page() {
-  return (
-    <main className="w-full overflow-hidden">
-      <Header />
-      <Footer locale="en" contactAsPage />
-    </main>
-  );
+  return <ContactPage locale="en" />;
 }

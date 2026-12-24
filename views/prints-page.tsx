@@ -1,6 +1,9 @@
 import { Instagram } from "lucide-react";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
+import ContactSection from "@/components/contact-section";
+import JsonLd from "@/components/json-ld";
+import { pageJsonLd } from "@/lib/json-ld";
 import { listAllCategoryImages } from "@/lib/images";
 import { getSiteContent, textProps } from "@/lib/site-content";
 import { EditablePhoto, EditableText } from "@/components/admin/edit-mode";
@@ -26,8 +29,10 @@ export default async function PrintsPage({ locale }: { locale: Locale }) {
     fallback;
 
   return (
-    <main className="w-full overflow-hidden">
+    <>
+      <JsonLd data={pageJsonLd(locale, "impresiones", t.metaTitle, t.metaDescription, content)} />
       <Header />
+      <main id="contenido" className="w-full overflow-hidden">
       <section className="w-full pt-28 md:pt-36 px-4 sm:px-6 lg:px-14">
         <div className="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20 items-start">
           <div>
@@ -70,13 +75,18 @@ export default async function PrintsPage({ locale }: { locale: Locale }) {
                 alt={photoAlt(photo, locale, t.photoAlt)}
                 className="absolute inset-0 w-full h-full object-cover"
                 style={focalPointStyle(photo.focalPoint)}
+                loading="eager"
+                fetchPriority="high"
+                decoding="async"
               />
             )}
           </div>
           </EditablePhoto>
         </div>
       </section>
-      <Footer locale={locale} />
-    </main>
+      <ContactSection locale={locale} />
+      </main>
+      <Footer locale={locale} includeContact={false} />
+    </>
   );
 }

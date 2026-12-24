@@ -1,4 +1,5 @@
 import { altFromPathname } from "@/lib/slugify";
+import { photoDescription } from "@/lib/photo-descriptions";
 import { getBlobPublicUrl } from "@/lib/blob-public-url";
 import {
   GALLERY_CATEGORIES,
@@ -38,7 +39,7 @@ function imagesFromLayout(layout: CategoryLayout): GalleryImage[] {
       src: url,
       url,
       pathname,
-      alt: altFromPathname(pathname),
+      alt: photoDescription(pathname, "es") ?? altFromPathname(pathname),
       isHero: layout.hero === pathname,
       isHome: homeIndex >= 0,
       homeIndex: homeIndex >= 0 ? homeIndex : null,
