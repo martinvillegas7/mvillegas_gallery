@@ -1,5 +1,5 @@
 import type React from "react";
-import { Analytics } from "@vercel/analytics/next";
+import SiteAnalytics from "@/components/site-analytics";
 import { inter, bodoni } from "@/lib/fonts";
 import { getDictionary, HTML_LANG, type Locale } from "@/lib/i18n";
 import { AdminProvider } from "@/components/admin/edit-mode";
@@ -13,7 +13,7 @@ export default function RootHtml({ locale, children }: { locale: Locale; childre
           {t.skipToContent}
         </a>
         <AdminProvider>{children}</AdminProvider>
-        <Analytics />
+        <SiteAnalytics />
       </body>
     </html>
   );
