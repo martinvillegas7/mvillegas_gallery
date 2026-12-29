@@ -9,10 +9,17 @@ export const viewport: Viewport = {
 
 const OG_IMAGE = { url: "/og.jpg", width: 1200, height: 630 };
 
+// Token de Google Search Console. Si la variable está vacía, Next.js no emite la meta.
+function googleSiteVerification(): Metadata["verification"] | undefined {
+  const google = process.env.GOOGLE_SITE_VERIFICATION?.trim();
+  return google ? { google } : undefined;
+}
+
 // Metadatos comunes del sitio en cada idioma (imagen al compartir, etc.).
 export function rootMetadata(locale: Locale): Metadata {
   const t = getDictionary(locale).meta;
   const image = { ...OG_IMAGE, alt: t.ogAlt };
+  const verification = googleSiteVerification();
   return {
     metadataBase: new URL(SITE_URL),
     title: t.homeTitle,
@@ -22,6 +29,7 @@ export function rootMetadata(locale: Locale): Metadata {
     creator: "Martín Villegas Aristizábal",
     publisher: t.siteName,
     category: "photography",
+    ...(verification ? { verification } : {}),
     robots: {
       index: true,
       follow: true,

@@ -11,6 +11,8 @@ import {
 import { instagramProfileUrl, type SiteContent } from "@/lib/site-content-types";
 import type { GalleryCategory } from "@/lib/categories";
 import type { GalleryImage } from "@/lib/gallery-types";
+import { BLOG_INDEX_PATH, type BlogPost } from "@/lib/blog-types";
+import { markdownPlainText } from "@/lib/markdown";
 
 const PERSON_ID = `${SITE_URL}/#person`;
 const BUSINESS_ID = `${SITE_URL}/#business`;
@@ -198,6 +200,105 @@ export function galleryJsonLd(
           caption: photoAlt(photo, locale, t.gallery.titles[category]),
           creator: { "@id": PERSON_ID },
         })),
+      },
+    ],
+  };
+}
+
+function blogBreadcrumb(items: { name: string; path: string }[]) {
+  return {
+    "@type": "BreadcrumbList",
+    "@id": `${absoluteUrl(items[items.length - 1]?.path ?? BLOG_INDEX_PATH)}#breadcrumb`,
+    itemListElement: items.map((item, index) => ({
+      "@type": "ListItem",
+      position: index + 1,
+      name: item.name,
+      item: absoluteUrl(item.path),
+    })),
+  };
+}
+
+export function blogIndexJsonLd(posts: BlogPost[], content: SiteContent) {
+  const url = absoluteUrl(BLOG_INDEX_PATH);
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      personNode(content),
+      businessNode(content, "es"),
+      websiteNode("es"),
+      blogBreadcrumb([
+        { name: getDictionary("es").meta.siteName, path: "/" },
+        { name: "Blog", path: BLOG_INDEX_PATH },
+      ]),
+      {
+        "@type": "Blog",
+        "@id": `${url}#blog`,
+        url,
+        name: "Blog de Martín Villegas Aristizábal",
+        description:
+          "Artículos de Martín Villegas Aristizábal sobre fotografía de fauna, equipo, consejos y el oficio en Medellín y Colombia.",
+        inLanguage: "es-CO",
+        isPartOf: { "@id": WEBSITE_ID },
+        author: { "@id": PERSON_ID },
+        publisher: { "@id": PERSON_ID },
+        blogPost: posts.map((post) => ({
+          "@type": "BlogPosting",
+          headline: post.title,
+          url: absoluteUrl(`${BLOG_INDEX_PATH}/${post.slug}`),
+          datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
+          description: post.excerpt,
+        })),
+      },
+    ],
+  };
+}
+
+export function blogPostJsonLd(post: BlogPost, content: SiteContent) {
+  const path = `${BLOG_INDEX_PATH}/${post.slug}`;
+  const url = absoluteUrl(path);
+  const image = post.cover?.url || `${SITE_URL}/og.jpg`;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      personNode(content),
+      businessNode(content, "es"),
+      websiteNode("es"),
+      blogBreadcrumb([
+        { name: getDictionary("es").meta.siteName, path: "/" },
+        { name: "Blog", path: BLOG_INDEX_PATH },
+        { name: post.title, path },
+      ]),
+      {
+        "@type": "BlogPosting",
+        "@id": `${url}#article`,
+        headline: post.title,
+        description: post.excerpt,
+        image,
+        datePublished: post.publishedAt ? new Date(post.publishedAt).toISOString() : undefined,
+        dateModified: new Date(post.updatedAt).toISOString(),
+        inLanguage: "es-CO",
+        keywords: [post.category, ...post.tags].filter(Boolean).join(", "),
+        author: {
+          "@type": "Person",
+          "@id": PERSON_ID,
+          name: "Martín Villegas Aristizábal",
+          url: SITE_URL,
+        },
+        publisher: {
+          "@type": "Person",
+          "@id": PERSON_ID,
+          name: "Martín Villegas Aristizábal",
+          logo: {
+            "@type": "ImageObject",
+            url: `${SITE_URL}/logo-martin-villegas.png`,
+          },
+        },
+        mainEntityOfPage: {
+          "@type": "WebPage",
+          "@id": url,
+        },
+        articleBody: markdownPlainText(post.body).slice(0, 5000),
+        isPartOf: { "@id": `${absoluteUrl(BLOG_INDEX_PATH)}#blog` },
       },
     ],
   };

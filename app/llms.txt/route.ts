@@ -1,8 +1,10 @@
 import { INSTAGRAM_HANDLE, WHATSAPP_NUMBER } from "@/lib/contact-links";
+import { getPublishedPosts } from "@/lib/blog";
+import { BLOG_INDEX_PATH } from "@/lib/blog-types";
 import { absoluteUrl, path, SITE_URL } from "@/lib/i18n";
 import { getSiteContent, instagramProfileUrl } from "@/lib/site-content";
 
-export const revalidate = 3600;
+export const revalidate = 300;
 
 function phone() {
   const match = WHATSAPP_NUMBER.match(/^57(\d{3})(\d{3})(\d{4})$/);
@@ -10,10 +12,16 @@ function phone() {
 }
 
 export async function GET() {
-  const content = await getSiteContent();
+  const [content, posts] = await Promise.all([getSiteContent(), getPublishedPosts()]);
   const instagram = content.contact.instagram.replace(/^@/, "") || INSTAGRAM_HANDLE;
   const email = content.contact.email;
   const about = content.about.text.trim();
+  const articles =
+    posts.length === 0
+      ? "- Todavía no hay artículos publicados."
+      : posts
+          .map((post) => `- [${post.title}](${absoluteUrl(`${BLOG_INDEX_PATH}/${post.slug}`)}): ${post.excerpt}`)
+          .join("\n");
 
   const body = `# Martín Villegas Aristizábal
 
@@ -46,6 +54,10 @@ ${about}
 - [Viajes](${absoluteUrl(path("es", "viajes"))}): ciudades, arquitectura y paisajes
 - [Impresiones](${absoluteUrl(path("es", "impresiones"))}): cómo pedir una impresión firmada
 - [Contacto](${absoluteUrl(path("es", "contacto"))}): WhatsApp y formulario
+- [Blog](${absoluteUrl(BLOG_INDEX_PATH)}): artículos sobre fauna, equipo, consejos y el oficio
+
+## Artículos del blog
+${articles}
 
 ## Other languages
 - [English home](${absoluteUrl(path("en", "home"))}): photographer in Medellín, wildlife, portraits, events, travel and prints
@@ -59,7 +71,7 @@ ${about}
   return new Response(body, {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400",
+      "Cache-Control": "public, max-age=300, stale-while-revalidate=86400",
     },
   });
 }

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
+import { GET as llmsTxt } from "@/app/llms.txt/route";
 import { pageMetadata, rootMetadata } from "@/lib/site-metadata";
 import { photoAlt } from "@/lib/optimized-image";
 import { photoDescription } from "@/lib/photo-descriptions";
@@ -15,6 +16,31 @@ describe("SEO técnico", () => {
     assert.equal(page.alternates?.canonical, "/naturaleza");
     assert.equal(page.twitter && "title" in page.twitter ? page.twitter.title : null, "Naturaleza");
     assert.equal(page.openGraph && "title" in page.openGraph ? page.openGraph.title : null, "Naturaleza");
+  });
+
+  it("omite la verificación de Google si GOOGLE_SITE_VERIFICATION está vacía", () => {
+    const previous = process.env.GOOGLE_SITE_VERIFICATION;
+    delete process.env.GOOGLE_SITE_VERIFICATION;
+    try {
+      assert.equal(rootMetadata("es").verification, undefined);
+      process.env.GOOGLE_SITE_VERIFICATION = "   ";
+      assert.equal(rootMetadata("es").verification, undefined);
+    } finally {
+      if (previous === undefined) delete process.env.GOOGLE_SITE_VERIFICATION;
+      else process.env.GOOGLE_SITE_VERIFICATION = previous;
+    }
+  });
+
+  it("publica verification.google cuando GOOGLE_SITE_VERIFICATION tiene valor", () => {
+    const previous = process.env.GOOGLE_SITE_VERIFICATION;
+    process.env.GOOGLE_SITE_VERIFICATION = "  token-de-prueba  ";
+    try {
+      assert.deepEqual(rootMetadata("es").verification, { google: "token-de-prueba" });
+      assert.deepEqual(rootMetadata("en").verification, { google: "token-de-prueba" });
+    } finally {
+      if (previous === undefined) delete process.env.GOOGLE_SITE_VERIFICATION;
+      else process.env.GOOGLE_SITE_VERIFICATION = previous;
+    }
   });
 
   it("permite rastreadores de Google e IA y oculta admin y API", () => {
@@ -32,13 +58,20 @@ describe("SEO técnico", () => {
     assert.equal(data.sitemap, "https://mvillegas-gallery.vercel.app/sitemap.xml");
   });
 
-  it("incluye todas las rutas públicas en el sitemap", () => {
-    const urls = sitemap().map((entry) => entry.url);
-    for (const path of ["", "/naturaleza", "/retratos", "/eventos", "/viajes", "/impresiones", "/contacto", "/en", "/fr/nature"]) {
+  it("incluye todas las rutas públicas en el sitemap", async () => {
+    const urls = (await sitemap()).map((entry) => entry.url);
+    for (const path of ["", "/naturaleza", "/retratos", "/eventos", "/viajes", "/impresiones", "/contacto", "/blog", "/en", "/fr/nature"]) {
       const expected = path ? `https://mvillegas-gallery.vercel.app${path}` : "https://mvillegas-gallery.vercel.app";
       assert.ok(urls.includes(expected), expected);
     }
-    assert.equal(urls.length, 21);
+    assert.equal(urls.length, 22);
+  });
+
+  it("incluye el blog en /llms.txt", async () => {
+    const response = await llmsTxt();
+    const body = await response.text();
+    assert.match(body, /https:\/\/mvillegas-gallery\.vercel\.app\/blog/);
+    assert.match(body, /Artículos del blog/);
   });
 
   it("usa descripciones reales y rechaza nombres de archivo", () => {
