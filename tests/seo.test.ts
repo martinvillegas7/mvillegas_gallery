@@ -18,6 +18,31 @@ describe("SEO técnico", () => {
     assert.equal(page.openGraph && "title" in page.openGraph ? page.openGraph.title : null, "Naturaleza");
   });
 
+  it("omite la verificación de Google si GOOGLE_SITE_VERIFICATION está vacía", () => {
+    const previous = process.env.GOOGLE_SITE_VERIFICATION;
+    delete process.env.GOOGLE_SITE_VERIFICATION;
+    try {
+      assert.equal(rootMetadata("es").verification, undefined);
+      process.env.GOOGLE_SITE_VERIFICATION = "   ";
+      assert.equal(rootMetadata("es").verification, undefined);
+    } finally {
+      if (previous === undefined) delete process.env.GOOGLE_SITE_VERIFICATION;
+      else process.env.GOOGLE_SITE_VERIFICATION = previous;
+    }
+  });
+
+  it("publica verification.google cuando GOOGLE_SITE_VERIFICATION tiene valor", () => {
+    const previous = process.env.GOOGLE_SITE_VERIFICATION;
+    process.env.GOOGLE_SITE_VERIFICATION = "  token-de-prueba  ";
+    try {
+      assert.deepEqual(rootMetadata("es").verification, { google: "token-de-prueba" });
+      assert.deepEqual(rootMetadata("en").verification, { google: "token-de-prueba" });
+    } finally {
+      if (previous === undefined) delete process.env.GOOGLE_SITE_VERIFICATION;
+      else process.env.GOOGLE_SITE_VERIFICATION = previous;
+    }
+  });
+
   it("permite rastreadores de Google e IA y oculta admin y API", () => {
     const data = robots();
     const rules = Array.isArray(data.rules) ? data.rules : [data.rules];
