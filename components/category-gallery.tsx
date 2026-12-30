@@ -28,7 +28,7 @@ interface Photo {
 }
 
 interface CategoryGalleryProps {
-  category: GalleryCategory;
+  category?: GalleryCategory;
   title: TextProps;
   description: TextProps;
   photos: Photo[];
@@ -121,7 +121,7 @@ const CategoryGallery = ({
             <div>
             <EditableText {...title} as="h1" className="font-serif font-normal text-5xl md:text-[64px] leading-none mb-4" />
             <EditableText {...description} as="p" multiline className="text-muted-foreground text-base md:text-lg max-w-xl text-balance" />
-            <EditGalleryButton category={category} className="mt-5" />
+            {category ? <EditGalleryButton category={category} className="mt-5" /> : null}
             </div>
             {!loading && availableTags.length > 0 ? (
               <div

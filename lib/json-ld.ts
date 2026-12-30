@@ -166,6 +166,55 @@ export function pageJsonLd(locale: Locale, page: PageKey, name: string, descript
   };
 }
 
+export function petsJsonLd(locale: Locale, photos: GalleryImage[], content: SiteContent) {
+  const t = getDictionary(locale);
+  const page = "mascotas" as const;
+  const url = absoluteUrl(path(locale, page));
+  const name = t.pets.metaTitle;
+  const description = t.pets.metaDescription;
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      personNode(content),
+      businessNode(content, locale),
+      websiteNode(locale),
+      breadcrumb(locale, page, t.pets.title),
+      {
+        "@type": "Service",
+        "@id": `${url}#service`,
+        name: t.pets.serviceName,
+        serviceType: t.pets.serviceType,
+        description,
+        url,
+        provider: { "@id": BUSINESS_ID },
+        areaServed: [
+          { "@type": "City", name: "Medellín" },
+          { "@type": "Country", name: "Colombia" },
+        ],
+        image: photos.slice(0, 8).map((photo) => photo.src),
+      },
+      {
+        "@type": "ImageGallery",
+        "@id": `${url}#gallery`,
+        url,
+        name,
+        description,
+        inLanguage: locale === "es" ? "es-CO" : locale,
+        isPartOf: { "@id": WEBSITE_ID },
+        about: { "@id": `${url}#service` },
+        author: { "@id": PERSON_ID },
+        associatedMedia: photos.slice(0, 24).map((photo) => ({
+          "@type": "ImageObject",
+          contentUrl: photo.src,
+          name: photoAlt(photo, locale, t.pets.title),
+          caption: photoAlt(photo, locale, t.pets.title),
+          creator: { "@id": PERSON_ID },
+        })),
+      },
+    ],
+  };
+}
+
 export function galleryJsonLd(
   locale: Locale,
   category: GalleryCategory,

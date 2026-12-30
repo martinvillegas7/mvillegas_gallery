@@ -23,6 +23,7 @@ export const ROUTES = {
   retratos: { es: "/retratos", en: "/en/portraits", fr: "/fr/portraits" },
   eventos: { es: "/eventos", en: "/en/events", fr: "/fr/evenements" },
   viajes: { es: "/viajes", en: "/en/travel", fr: "/fr/voyages" },
+  mascotas: { es: "/mascotas", en: "/en/pets", fr: "/fr/animaux" },
   impresiones: { es: "/impresiones", en: "/en/prints", fr: "/fr/tirages" },
   contacto: { es: "/contacto", en: "/en/contact", fr: "/fr/contact" },
 } as const;
@@ -175,6 +176,23 @@ const es = {
     whatsappMessage: "Hola Martín, me interesa una impresión de una de tus fotos.",
   },
   contactPage: { metaTitle: "Contacto · Fotógrafo en Medellín · Martín Villegas", metaDescription: "Escríbeme por WhatsApp o déjame un mensaje para cuadrar tu sesión de fotos en Medellín." },
+  pets: {
+    metaTitle: "Fotógrafo de mascotas en Medellín · Martín Villegas",
+    metaDescription: "Fotógrafo de mascotas en Medellín: sesiones con tu perro en el parque o en casa. Fotos naturales, sin poses forzadas.",
+    title: "Mascotas",
+    description: "Sesiones con tu perro en Medellín. Busco su carácter, su ritmo y los gestos de siempre, en el parque o en casa.",
+    sessionTitle: "Cómo es la sesión",
+    steps: [
+      { title: "Contacto", text: "Me escribes por WhatsApp o el formulario. Me cuentas quién es tu perro, qué te gustaría recordar y en qué zona de Medellín te queda mejor." },
+      { title: "Planeación", text: "Cuadramos fecha, hora y lugar. Hablamos del temperamento, de si viene alguien de la familia y de lo que conviene llevar: agua, premios o un juguete." },
+      { title: "Sesión", text: "Nos vemos en el parque o en casa. Dejo que el perro explore, juego con él y fotografío lo que va pasando, sin prisas ni poses forzadas." },
+      { title: "Entrega", text: "Recibes las fotos editadas en una galería privada, listas para descargar y compartir." },
+    ],
+    whatsapp: "Escríbeme por WhatsApp",
+    whatsappMessage: "Hola Martín, quiero una sesión de fotos con mi mascota.",
+    serviceName: "Sesión de fotos con mascotas en Medellín",
+    serviceType: "Fotografía de mascotas",
+  },
 };
 
 export type Dictionary = typeof es;
@@ -299,6 +317,23 @@ const en: Dictionary = {
     whatsappMessage: "Hi Martín, I'm interested in a print of one of your photos.",
   },
   contactPage: { metaTitle: "Contact · Photographer in Medellín · Martín Villegas", metaDescription: "Message me on WhatsApp or leave a message to book your photo session in Medellín." },
+  pets: {
+    metaTitle: "Pet photographer in Medellín · Martín Villegas",
+    metaDescription: "Pet photographer in Medellín: sessions with your dog at the park or at home. Natural photos, without forced poses.",
+    title: "Pets",
+    description: "Sessions with your dog in Medellín. I look for character, pace and the everyday gestures, at the park or at home.",
+    sessionTitle: "How the session works",
+    steps: [
+      { title: "Contact", text: "Message me on WhatsApp or through the form. Tell me about your dog, what you would like to remember and which part of Medellín works best." },
+      { title: "Planning", text: "We set a date, time and place. We talk about temperament, whether someone from the family will come, and what to bring: water, treats or a toy." },
+      { title: "Session", text: "We meet at the park or at home. I let the dog explore, play along and photograph what happens, without rush or forced poses." },
+      { title: "Delivery", text: "You receive the edited photos in a private gallery, ready to download and share." },
+    ],
+    whatsapp: "Message me on WhatsApp",
+    whatsappMessage: "Hi Martín, I would like a photo session with my pet.",
+    serviceName: "Pet photo session in Medellín",
+    serviceType: "Pet photography",
+  },
 };
 
 const fr: Dictionary = {
@@ -421,6 +456,23 @@ const fr: Dictionary = {
     whatsappMessage: "Bonjour Martín, je suis intéressé(e) par un tirage d'une de vos photos.",
   },
   contactPage: { metaTitle: "Contact · Photographe à Medellín · Martín Villegas", metaDescription: "Écrivez-moi sur WhatsApp ou laissez-moi un message pour organiser votre séance photo à Medellín." },
+  pets: {
+    metaTitle: "Photographe d'animaux de compagnie à Medellín · Martín Villegas",
+    metaDescription: "Photographe d'animaux de compagnie à Medellín : séances avec votre chien au parc ou à la maison. Des photos naturelles, sans poses forcées.",
+    title: "Animaux",
+    description: "Séances avec votre chien à Medellín. Je cherche son caractère, son rythme et les gestes du quotidien, au parc ou à la maison.",
+    sessionTitle: "Comment se passe la séance",
+    steps: [
+      { title: "Contact", text: "Écrivez-moi sur WhatsApp ou via le formulaire. Parlez-moi de votre chien, de ce que vous aimeriez garder en photo et du quartier de Medellín qui vous convient." },
+      { title: "Préparation", text: "Nous fixons la date, l'heure et le lieu. Nous parlons du caractère, de la présence éventuelle de la famille et de ce qu'il faut apporter : de l'eau, des friandises ou un jouet." },
+      { title: "Séance", text: "Nous nous retrouvons au parc ou à la maison. Je laisse le chien explorer, je joue avec lui et je photographie ce qui se passe, sans hâte ni poses forcées." },
+      { title: "Livraison", text: "Vous recevez les photos retouchées dans une galerie privée, prêtes à télécharger et à partager." },
+    ],
+    whatsapp: "M'écrire sur WhatsApp",
+    whatsappMessage: "Bonjour Martín, je voudrais une séance photo avec mon animal.",
+    serviceName: "Séance photo avec animaux de compagnie à Medellín",
+    serviceType: "Photographie d'animaux de compagnie",
+  },
 };
 
 export const ABOUT_TEXT_EN = `I'm Martín, a photographer with a passion for nature, portraits and travel. I love observing, waiting and capturing life in its own setting: birds in full flight, the stillness of a landscape at dawn, or that fleeting moment when an animal lets its personality show.

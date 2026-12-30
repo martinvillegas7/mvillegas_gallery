@@ -14,13 +14,11 @@ import { listAllCategoryImages } from "@/lib/images";
 import { withSizes } from "@/lib/image-size";
 import { getSiteContent, textProps } from "@/lib/site-content";
 import { pickPhoto } from "@/lib/pick-photo";
+import { automaticPetPhotos } from "@/lib/pets";
 import { ABOUT_TEXT_EN, ABOUT_TEXT_FR, getDictionary, path, type Locale } from "@/lib/i18n";
 import type { GalleryImage } from "@/lib/gallery-types";
 
 const PORTFOLIO_PER_TAB = 9;
-
-// Mascotas: los perros salchicha (y el corgi) que están en eventos.
-const PETS = ["dsc07543", "dsc08074", "dsc07695", "dsc07915", "dsc07739", "dsc07939", "dsc07773", "dsc07818"];
 
 // Fotos de la franja de impresiones en el inicio.
 const PRINT_PICKS = ["naturaleza/dsc5324", "naturaleza/20260606-dsc3763", "naturaleza/dsc7798-edit"];
@@ -80,7 +78,7 @@ export default async function HomePage({ locale }: { locale: Locale }) {
       ...card("mascotas"),
       photo: chosen("card-mascotas") ?? petsFallback,
       fallback: petsFallback,
-      links: [{ label: t.services.seePhotos, href: `${path(locale, "home")}?portafolio=mascotas#portafolio` }],
+      links: [{ label: t.services.seePhotos, href: path(locale, "mascotas") }],
     },
     {
       ...card("naturaleza"),
@@ -123,15 +121,13 @@ export default async function HomePage({ locale }: { locale: Locale }) {
     automatic: automaticByCategory[category],
     curated: Boolean(content.lists[`portfolio-${category}`]),
   }));
-  const automaticPets = PETS.map((file) => galleries.eventos.find((image) => image.pathname.includes(`eventos/${file}`))).filter(
-    (image): image is GalleryImage => Boolean(image),
-  );
+  const automaticPets = automaticPetPhotos(galleries);
   const pets = pickedList("mascotas") ?? automaticPets;
   if (pets.length > 0) {
     tabs.splice(2, 0, {
       key: "mascotas",
       label: t.portfolio.pets,
-      href: null,
+      href: path(locale, "mascotas"),
       photos: pets,
       automatic: automaticPets,
       curated: Boolean(content.lists["portfolio-mascotas"]),

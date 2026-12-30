@@ -53,6 +53,7 @@ export default async function Footer({ contactAsPage = false, locale, includeCon
       label: t.categories[category],
       href: path(locale, category),
     })),
+    { label: t.portfolio.pets, href: path(locale, "mascotas") },
     { label: t.nav.prints, href: path(locale, "impresiones") },
     { label: t.nav.blog, href: "/blog" },
   ];

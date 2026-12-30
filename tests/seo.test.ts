@@ -16,6 +16,15 @@ describe("SEO técnico", () => {
     assert.equal(page.alternates?.canonical, "/naturaleza");
     assert.equal(page.twitter && "title" in page.twitter ? page.twitter.title : null, "Naturaleza");
     assert.equal(page.openGraph && "title" in page.openGraph ? page.openGraph.title : null, "Naturaleza");
+    const pets = pageMetadata("es", "mascotas", getDictionary("es").pets.metaTitle, getDictionary("es").pets.metaDescription);
+    assert.equal(pets.alternates?.canonical, "/mascotas");
+    assert.deepEqual(pets.alternates?.languages, {
+      es: "/mascotas",
+      en: "/en/pets",
+      fr: "/fr/animaux",
+      "x-default": "/mascotas",
+    });
+    assert.match(String(pets.title), /Fotógrafo de mascotas en Medellín/);
   });
 
   it("omite la verificación de Google si GOOGLE_SITE_VERIFICATION está vacía", () => {
@@ -60,11 +69,14 @@ describe("SEO técnico", () => {
 
   it("incluye todas las rutas públicas en el sitemap", async () => {
     const urls = (await sitemap()).map((entry) => entry.url);
-    for (const path of ["", "/naturaleza", "/retratos", "/eventos", "/viajes", "/impresiones", "/contacto", "/blog", "/en", "/fr/nature"]) {
+    for (const path of ["", "/naturaleza", "/retratos", "/eventos", "/viajes", "/mascotas", "/impresiones", "/contacto", "/blog", "/en", "/en/pets", "/fr/nature", "/fr/animaux"]) {
       const expected = path ? `https://mvillegas-gallery.vercel.app${path}` : "https://mvillegas-gallery.vercel.app";
       assert.ok(urls.includes(expected), expected);
     }
-    assert.equal(urls.length, 22);
+    assert.equal(urls.length, 25);
+    const pets = (await sitemap()).find((entry) => entry.url === "https://mvillegas-gallery.vercel.app/mascotas");
+    assert.equal(pets?.alternates?.languages?.en, "https://mvillegas-gallery.vercel.app/en/pets");
+    assert.equal(pets?.alternates?.languages?.fr, "https://mvillegas-gallery.vercel.app/fr/animaux");
   });
 
   it("incluye el blog en /llms.txt", async () => {
@@ -72,6 +84,9 @@ describe("SEO técnico", () => {
     const body = await response.text();
     assert.match(body, /https:\/\/mvillegas-gallery\.vercel\.app\/blog/);
     assert.match(body, /Artículos del blog/);
+    assert.match(body, /https:\/\/mvillegas-gallery\.vercel\.app\/mascotas/);
+    assert.match(body, /https:\/\/mvillegas-gallery\.vercel\.app\/en\/pets/);
+    assert.match(body, /https:\/\/mvillegas-gallery\.vercel\.app\/fr\/animaux/);
   });
 
   it("usa descripciones reales y rechaza nombres de archivo", () => {
