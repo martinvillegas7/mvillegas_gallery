@@ -180,6 +180,7 @@ const es = {
     metaTitle: "Fotógrafo de mascotas en Medellín · Martín Villegas",
     metaDescription: "Fotógrafo de mascotas en Medellín: sesiones con tu perro en el parque o en casa. Fotos naturales, sin poses forzadas.",
     title: "Mascotas",
+    heading: "Fotógrafo de mascotas en Medellín",
     description: "Sesiones con tu perro en Medellín. Busco su carácter, su ritmo y los gestos de siempre, en el parque o en casa.",
     sessionTitle: "Cómo es la sesión",
     steps: [
@@ -321,6 +322,7 @@ const en: Dictionary = {
     metaTitle: "Pet photographer in Medellín · Martín Villegas",
     metaDescription: "Pet photographer in Medellín: sessions with your dog at the park or at home. Natural photos, without forced poses.",
     title: "Pets",
+    heading: "Pet photographer in Medellín",
     description: "Sessions with your dog in Medellín. I look for character, pace and the everyday gestures, at the park or at home.",
     sessionTitle: "How the session works",
     steps: [
@@ -460,6 +462,7 @@ const fr: Dictionary = {
     metaTitle: "Photographe d'animaux de compagnie à Medellín · Martín Villegas",
     metaDescription: "Photographe d'animaux de compagnie à Medellín : séances avec votre chien au parc ou à la maison. Des photos naturelles, sans poses forcées.",
     title: "Animaux",
+    heading: "Photographe d'animaux de compagnie à Medellín",
     description: "Séances avec votre chien à Medellín. Je cherche son caractère, son rythme et les gestes du quotidien, au parc ou à la maison.",
     sessionTitle: "Comment se passe la séance",
     steps: [

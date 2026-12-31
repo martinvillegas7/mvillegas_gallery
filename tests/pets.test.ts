@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 import { petsJsonLd } from "@/lib/json-ld";
-import { isPetPhoto, listPetPhotos } from "@/lib/pets";
+import { dedupePetPhotos, isPetPhoto, listPetPhotos } from "@/lib/pets";
+import { getDictionary } from "@/lib/i18n";
 import { DEFAULT_SITE_CONTENT } from "@/lib/site-content-types";
 import type { GalleryImage } from "@/lib/gallery-types";
 
@@ -43,6 +44,26 @@ describe("página de mascotas", () => {
     );
   });
 
+  it("quita fotos repetidas por URL o hash", () => {
+    const first = photo("eventos/1-perro-sombrero-sin-recorte-1.jpg");
+    const sameUrl = { ...photo("eventos/copia-1.jpg"), src: first.src, url: first.url };
+    const sameHash = photo("eventos/2-perro-corona-1.jpg");
+    const unique = dedupePetPhotos([first, sameUrl, sameHash], [
+      { pathname: first.pathname, blobHash: "aaa", originalHash: "bbb" },
+      { pathname: sameHash.pathname, blobHash: "ccc", originalHash: "bbb" },
+    ]);
+    assert.deepEqual(
+      unique.map((image) => image.pathname),
+      [first.pathname],
+    );
+  });
+
+  it("muestra el encabezado de fotógrafo de mascotas en cada idioma", () => {
+    assert.equal(getDictionary("es").pets.heading, "Fotógrafo de mascotas en Medellín");
+    assert.equal(getDictionary("en").pets.heading, "Pet photographer in Medellín");
+    assert.equal(getDictionary("fr").pets.heading, "Photographe d'animaux de compagnie à Medellín");
+  });
+
   it("publica Service, ProfessionalService y BreadcrumbList", () => {
     const data = petsJsonLd("es", [photo("eventos/2-perro-corona-1.jpg")], DEFAULT_SITE_CONTENT);
     const graph = data["@graph"] as { "@type": string | string[] }[];
@@ -63,6 +84,14 @@ describe("página de mascotas", () => {
       assert.match(text, /\nstatus: borrador\n/);
       assert.match(text, /\]\(\/(mascotas|eventos|retratos)\)/);
       assert.match(text, /\]\(\/contacto\)/);
+      if (file.includes("perro")) {
+        assert.match(text, /se mantiene con correa/);
+        assert.doesNotMatch(text, /correa se afloja|soltar la correa|sin correa/);
+      }
+      if (file.includes("evento")) {
+        assert.match(text, /## Pago y cancelación/);
+        assert.match(text, /anticipo/);
+      }
       const body = text.replace(/^---[\s\S]*?---\n/, "");
       const words = body.trim().split(/\s+/).filter(Boolean).length;
       assert.ok(words >= 700 && words <= 1100, `${file} tiene ${words} palabras`);

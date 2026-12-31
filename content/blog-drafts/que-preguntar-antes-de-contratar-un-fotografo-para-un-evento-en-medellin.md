@@ -54,6 +54,12 @@ Confirma la dirección exacta, el punto de ingreso para proveedores y el nombre 
 
 Pregunta qué pasa si el fotógrafo se enferma. ¿Hay un reemplazo de confianza o se reprograma? Nadie quiere pensar en eso, pero un evento con fecha fija merece esa respuesta.
 
+## Pago y cancelación
+
+Antes de cerrar, pregunta cómo se paga. ¿Hay un anticipo y un saldo? ¿Cuándo se paga cada parte? ¿Qué medios aceptan: transferencia, efectivo u otro? Pide que te digan el monto total y qué incluye, sin asumir nada que no esté escrito.
+
+Pregunta también qué pasa si hay que cancelar o cambiar la fecha. ¿El anticipo se devuelve, se abona a otra fecha o se pierde? ¿Con cuánta anticipación hay que avisar? ¿Qué ocurre si el cambio lo pide el fotógrafo? Conviene que esas respuestas queden por escrito, en el mismo mensaje o contrato donde están la cobertura y la entrega. Así las dos partes saben a qué atenerse si el plan se mueve.
+
 ## Cómo seguir
 
 Cuando compares opciones, vuelve a las fotos. Busca series, no solo una imagen suelta: cómo se ve la gente cuando no está posando, si los colores de un salón se ven naturales, si hay variedad de planos. Luego cruza eso con las respuestas a estas preguntas. La combinación de mirada y claridad logística es lo que hace que el día fluya.

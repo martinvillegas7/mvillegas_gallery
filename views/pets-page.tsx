@@ -8,14 +8,19 @@ import WhatsappButton from "@/components/whatsapp-button";
 import { petsJsonLd } from "@/lib/json-ld";
 import { listAllCategoryImages } from "@/lib/images";
 import { withSizes } from "@/lib/image-size";
-import { listPetPhotos } from "@/lib/pets";
+import { dedupePetPhotos, listPetPhotos } from "@/lib/pets";
+import { getGalleryHashes } from "@/lib/gallery-hashes-store";
 import { getDictionary, type Locale } from "@/lib/i18n";
 import { getSiteContent, textProps } from "@/lib/site-content";
 
 export default async function PetsPage({ locale }: { locale: Locale }) {
   const t = getDictionary(locale);
-  const [galleries, content] = await Promise.all([listAllCategoryImages(), getSiteContent()]);
-  const photos = await withSizes(listPetPhotos(galleries, content));
+  const [galleries, content, hashes] = await Promise.all([
+    listAllCategoryImages(),
+    getSiteContent(),
+    getGalleryHashes({ fresh: false }),
+  ]);
+  const photos = await withSizes(dedupePetPhotos(listPetPhotos(galleries, content), hashes.entries));
   const tx = textProps(content, locale);
 
   return (
@@ -24,7 +29,8 @@ export default async function PetsPage({ locale }: { locale: Locale }) {
       <Header />
       <main id="contenido" className="w-full overflow-hidden">
         <CategoryGallery
-          title={tx("pets.title", t.pets.title)}
+          eyebrow={tx("pets.title", t.pets.title)}
+          title={tx("pets.heading", t.pets.heading)}
           description={tx("pets.description", t.pets.description)}
           photos={photos}
         />

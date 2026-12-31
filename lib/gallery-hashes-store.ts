@@ -23,9 +23,11 @@ export function sha256Buffer(data: Buffer): string {
   return createHash("sha256").update(data).digest("hex");
 }
 
-export async function getGalleryHashes(): Promise<GalleryHashes> {
+export async function getGalleryHashes(options?: {
+  fresh?: boolean;
+}): Promise<GalleryHashes> {
   const data = await fetchBlobJson(GALLERY_HASHES_PATH, {
-    fresh: true,
+    fresh: options?.fresh ?? true,
     tag: HASHES_TAG,
   });
 

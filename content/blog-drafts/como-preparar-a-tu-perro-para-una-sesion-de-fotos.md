@@ -40,7 +40,7 @@ Si quieres salir en alguna foto, ven con ropa en la que puedas agacharte, sentar
 
 ## Lo que no hace falta
 
-No hace falta que sepa trucos. Un perro que mira de lado, que bosteza o que se apoya en tu pierna ya está contando algo verdadero. Tampoco hace falta retenerlo todo el tiempo con la correa tensa. Si el lugar es seguro y tú estás de acuerdo, a veces la correa se afloja; si no, trabajamos con ella fuera del gesto principal o la dejamos como parte de la escena.
+No hace falta que sepa trucos. Un perro que mira de lado, que bosteza o que se apoya en tu pierna ya está contando algo verdadero. En el parque o en cualquier espacio abierto, el perro se mantiene con correa; si hace falta más holgura para caminar o girar, se usa una correa larga. Si prefieres que la correa no se vea en las fotos, la sesión puede hacerse en un espacio cerrado y seguro. Cuando la correa aparece en la foto y quieres quitarla, se puede retocar en la edición si lo pides.
 
 No lo regañes si se distrae. Un tono seco cambia la expresión enseguida. Mejor una pausa, un poco de agua y volver a empezar. Yo marco el ritmo: si veo que está saturado, paramos. Una sesión corta y atenta rinde más que una larga en la que él ya no quiere estar.
 

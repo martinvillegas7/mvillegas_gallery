@@ -63,7 +63,28 @@ export function listPetPhotos(galleries: Galleries, content: Pick<SiteContent, "
     selected.push(image);
   }
 
-  return selected;
+  return dedupePetPhotos(selected);
+}
+
+export function dedupePetPhotos(
+  photos: GalleryImage[],
+  hashes: { pathname: string; blobHash?: string | null; originalHash?: string | null }[] = [],
+): GalleryImage[] {
+  const hashByPath = new Map(hashes.map((entry) => [entry.pathname, entry]));
+  const seen = new Set<string>();
+  const unique: GalleryImage[] = [];
+
+  for (const photo of photos) {
+    const keys = [photo.src, photo.url, photo.pathname].filter(Boolean);
+    const hash = hashByPath.get(photo.pathname);
+    if (hash?.blobHash) keys.push(`hash:${hash.blobHash}`);
+    if (hash?.originalHash) keys.push(`hash:${hash.originalHash}`);
+    if (keys.some((key) => seen.has(key))) continue;
+    for (const key of keys) seen.add(key);
+    unique.push(photo);
+  }
+
+  return unique;
 }
 
 export function automaticPetPhotos(galleries: Galleries): GalleryImage[] {

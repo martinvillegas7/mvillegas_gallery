@@ -29,6 +29,7 @@ interface Photo {
 
 interface CategoryGalleryProps {
   category?: GalleryCategory;
+  eyebrow?: TextProps;
   title: TextProps;
   description: TextProps;
   photos: Photo[];
@@ -39,6 +40,7 @@ const ALL = "__all__";
 
 const CategoryGallery = ({
   category,
+  eyebrow,
   title,
   description,
   photos,
@@ -119,7 +121,16 @@ const CategoryGallery = ({
         <ScrollReveal>
           <div className="mb-10 md:mb-14 flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
             <div>
-            <EditableText {...title} as="h1" className="font-serif font-normal text-5xl md:text-[64px] leading-none mb-4" />
+            {eyebrow ? (
+              <EditableText {...eyebrow} as="p" className="text-xs tracking-[0.24em] uppercase text-muted-foreground mb-4" />
+            ) : null}
+            <EditableText
+              {...title}
+              as="h1"
+              className={`font-serif font-normal leading-[1.05] mb-4 ${
+                eyebrow ? "text-4xl md:text-[56px]" : "text-5xl md:text-[64px] leading-none"
+              }`}
+            />
             <EditableText {...description} as="p" multiline className="text-muted-foreground text-base md:text-lg max-w-xl text-balance" />
             {category ? <EditGalleryButton category={category} className="mt-5" /> : null}
             </div>

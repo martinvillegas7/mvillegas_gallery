@@ -206,8 +206,8 @@ export function petsJsonLd(locale: Locale, photos: GalleryImage[], content: Site
         associatedMedia: photos.slice(0, 24).map((photo) => ({
           "@type": "ImageObject",
           contentUrl: photo.src,
-          name: photoAlt(photo, locale, t.pets.title),
-          caption: photoAlt(photo, locale, t.pets.title),
+          name: photoAlt(photo, locale, t.pets.heading),
+          caption: photoAlt(photo, locale, t.pets.heading),
           creator: { "@id": PERSON_ID },
         })),
       },
