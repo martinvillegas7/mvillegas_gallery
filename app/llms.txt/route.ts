@@ -51,6 +51,7 @@ ${about}
 - [Naturaleza](${absoluteUrl(path("es", "naturaleza"))}): fauna, aves y vida silvestre
 - [Retratos](${absoluteUrl(path("es", "retratos"))}): retrato personal, de marca y de viaje
 - [Eventos](${absoluteUrl(path("es", "eventos"))}): celebraciones, desfiles y encuentros
+- [Mascotas](${absoluteUrl(path("es", "mascotas"))}): fotógrafo de mascotas en Medellín, sesiones con tu perro
 - [Viajes](${absoluteUrl(path("es", "viajes"))}): ciudades, arquitectura y paisajes
 - [Impresiones](${absoluteUrl(path("es", "impresiones"))}): cómo pedir una impresión firmada
 - [Contacto](${absoluteUrl(path("es", "contacto"))}): WhatsApp y formulario
@@ -61,7 +62,9 @@ ${articles}
 
 ## Other languages
 - [English home](${absoluteUrl(path("en", "home"))}): photographer in Medellín, wildlife, portraits, events, travel and prints
+- [Pets](${absoluteUrl(path("en", "mascotas"))}): pet photographer in Medellín, sessions with your dog
 - [Français](${absoluteUrl(path("fr", "home"))}): photographe à Medellín, nature, portraits, événements, voyages et tirages
+- [Animaux](${absoluteUrl(path("fr", "mascotas"))}): photographe d'animaux de compagnie à Medellín, séances avec votre chien
 
 ## Optional
 - [Sitemap](${SITE_URL}/sitemap.xml): todas las rutas públicas

@@ -9,6 +9,7 @@ const PRIORITY: Record<PageKey, number> = {
   retratos: 0.8,
   naturaleza: 0.8,
   viajes: 0.8,
+  mascotas: 0.8,
   impresiones: 0.7,
   contacto: 0.6,
 };
